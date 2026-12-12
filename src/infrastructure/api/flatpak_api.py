@@ -685,7 +685,7 @@ class FlatpakApi(FlatpakApiContract):
     def clean_cache(self):
         subprocess.run(
             self.get_clean_cache_call(),
-            capture_output=False,
+            stdout=subprocess.DEVNULL,
         )
 
     def get_clean_cache_call(self) -> list:

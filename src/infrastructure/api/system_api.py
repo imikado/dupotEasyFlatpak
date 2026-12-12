@@ -136,15 +136,27 @@ class SystemApi(SystemApiContract):
             return json.load(file)
 
     def download_remote_file_to(self, remote_path: str, local_path: str) -> bool:
+        import http.client
         import urllib.request
-        import urllib.error
 
         if not remote_path:
             return False
+        # Written to a temp file then renamed: an interrupted download must not
+        # leave a truncated file at local_path, since callers skip existing ones.
+        tmp_path = f"{local_path}.part"
         try:
-            urllib.request.urlretrieve(remote_path, local_path)
+            with urllib.request.urlopen(remote_path, timeout=30) as response, open(tmp_path, "wb") as f:
+                shutil.copyfileobj(response, f)
+                expected = response.headers.get("Content-Length")
+            if expected is not None and os.path.getsize(tmp_path) != int(expected):
+                raise http.client.IncompleteRead(b"", int(expected))
+            os.replace(tmp_path, local_path)
             return True
-        except (urllib.error.URLError, urllib.error.HTTPError, TypeError):
+        except (OSError, http.client.HTTPException, ValueError, TypeError):
+            try:
+                os.remove(tmp_path)
+            except OSError:
+                pass
             return False
 
     def get_current_datetime_string(self) -> str:

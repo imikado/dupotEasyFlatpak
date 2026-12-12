@@ -36,51 +36,41 @@ class GetHomeContentUC:
             self.load()
 
     def load(self):
-        if self.should_sync_from_api():
-            print("sync from api")
+        if not self.should_sync_from_api():
+            return
 
-            app_id_list_in_api = self._flathub_api.get_trending_apps()
+        print("sync from api")
+
+        fetch_list = [
+            (ApiCacheRepositoryContract.ID_TRENDING, self._flathub_api.get_trending_apps),
+            (ApiCacheRepositoryContract.ID_POPULAR, self._flathub_api.get_popular_apps),
+            (ApiCacheRepositoryContract.ID_RECENTLY_UPD, self._flathub_api.get_updated_apps),
+            (ApiCacheRepositoryContract.ID_RECENTLY_ADDED, self._flathub_api.get_added_apps),
+            (
+                ApiCacheRepositoryContract.ID_APPS_OF_WEEK,
+                lambda: self._flathub_api.get_app_id_list_of_the_week(self.get_current_datetime()),
+            ),
+        ]
+
+        # One list failing (network error, no apps-of-the-week yet for this
+        # date…) keeps its previous cache instead of aborting the others.
+        has_success = False
+        for cache_id, fetch in fetch_list:
+            try:
+                app_id_list_in_api = fetch()
+            except Exception as e:
+                print(f"[home] {cache_id} not refreshed: {e}")
+                continue
+            has_success = True
             if len(app_id_list_in_api):
-                self.update_app_id_list_in_cache(
-                    ApiCacheRepositoryContract.ID_TRENDING, app_id_list_in_api
-                )
+                self.update_app_id_list_in_cache(cache_id, app_id_list_in_api)
 
-            app_id_list_in_api = self._flathub_api.get_popular_apps()
-            if len(app_id_list_in_api):
-                self.update_app_id_list_in_cache(
-                    ApiCacheRepositoryContract.ID_POPULAR, app_id_list_in_api
-                )
-
-            app_id_list_in_api = self._flathub_api.get_updated_apps()
-            if len(app_id_list_in_api):
-                self.update_app_id_list_in_cache(
-                    ApiCacheRepositoryContract.ID_RECENTLY_UPD, app_id_list_in_api
-                )
-
-            app_id_list_in_api = self._flathub_api.get_added_apps()
-            if len(app_id_list_in_api):
-                self.update_app_id_list_in_cache(
-                    ApiCacheRepositoryContract.ID_RECENTLY_ADDED, app_id_list_in_api
-                )
-
-            app_id_list_in_api = self._flathub_api.get_app_id_list_of_the_week(
-                self.get_current_datetime()
-            )
-            if len(app_id_list_in_api):
-                self.update_app_id_list_in_cache(
-                    ApiCacheRepositoryContract.ID_APPS_OF_WEEK, app_id_list_in_api
-                )
-
-            api_cache_parameters = self.get_entity_in_cache()
-            parameters_object = api_cache_parameters.update_home_api_updated_timestamp(
+        # Nothing fetched (offline): leave the timestamp so the next launch retries.
+        if has_success:
+            parameters_object = self.get_entity_in_cache().update_home_api_updated_timestamp(
                 self.get_current_timestamp()
             )
-
-            # print(parameters_object)
-
             self.update_parameters_in_cache(parameters_object)
-
-        pass
 
     def store_missing_added_apps(self):
 

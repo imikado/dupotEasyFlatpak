@@ -8,6 +8,7 @@ then replaces the asset DB only if everything succeeded.
 
 import argparse
 import builtins
+from contextlib import closing
 import os
 import shutil
 import sqlite3
@@ -102,12 +103,10 @@ def main():
         DatabaseApi().close()
 
         staging_db = os.path.join(data_dir, PathConf.DATABASE_FILENAME)
-        with sqlite3.connect(staging_db) as con:
+        with closing(sqlite3.connect(staging_db)) as con:
             if con.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
                 raise RuntimeError("integrity check failed, asset DB left untouched")
-        con = sqlite3.connect(staging_db)
-        con.execute("VACUUM")
-        con.close()
+            con.execute("VACUUM")
 
         shutil.copy2(staging_db, asset_db + ".tmp")
         os.replace(asset_db + ".tmp", asset_db)

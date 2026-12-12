@@ -4,5 +4,5 @@ Exec=dupot_easy_flatpak %u
 StartupWMClass=org.dupot.easyflatpak
 Type=Application
 Icon=org.dupot.easyflatpak
-Categories=Utility
+Categories=System;PackageManager;GTK;
 MimeType=application/vnd.flatpak;
