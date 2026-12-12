@@ -118,12 +118,13 @@
   <releases>
 
 
-    <release date="2026-12-12" version="4.10.2">
+    <release date="2026-12-12" version="4.11.0">
       <description>
         <ul>
+          <li>Detect and install updates for applications installed from GitHub, GitLab and Codeberg releases</li>
           <li>Bug fixes</li>
           <li>Update applications database</li>
-          <li>Improvments</li>
+          <li>Improvements</li>
         </ul>
       </description>
     </release>
@@ -307,7 +308,7 @@
     <release date="2026-04-24" version="4.2.3">
       <description>
         <ul>
-          <li>Improvments</li>
+          <li>Improvements</li>
           <li>Fix missing icons</li>
           <li>Add feature to catch pending flatpak process outside the application</li>
           <li>Add confirmation to close app if pending process still running</li>
@@ -321,7 +322,7 @@
     <release date="2026-04-03" version="4.1.8">
       <description>
         <ul>
-          <li>Improvments</li>
+          <li>Improvements</li>
           <li>Fix installed page to get user and system scope</li>
           <li>Add cache clean each new version installed</li>
           <li>Add feature to force language</li>
@@ -334,7 +335,7 @@
     <release date="2026-04-03" version="4.0.29">
       <description>
         <ul>
-          <li>Improvments</li>
+          <li>Improvements</li>
           <li>Setup flathub remote if missing</li>
           <li>Add missing urls links</li>
           <li>Setup language selection</li>
@@ -346,7 +347,7 @@
     <release date="2026-04-01" version="4.0.22">
       <description>
         <ul>
-          <li>Improvments</li>
+          <li>Improvements</li>
         </ul>
       </description>
     </release>
@@ -355,7 +356,7 @@
       <description>
         <ul>
           <li>Bug fix</li>
-          <li>Improvments</li>
+          <li>Improvements</li>
         </ul>
       </description>
     </release>

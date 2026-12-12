@@ -45,10 +45,13 @@ def install_bundle(file_path: str, scope_flag: str, output_fn, flatpak_api=None)
     return False
 
 
-def install_latest_forge_flatpak(project_url: str, scope_flag: str, output_fn) -> bool:
+def install_latest_forge_flatpak(
+    project_url: str, scope_flag: str, output_fn, release_info: dict | None = None
+) -> bool:
     """Download the latest .flatpak release asset of a GitHub/GitLab/Codeberg
     project and install it as a bundle. Blocking — call from a thread.
     `output_fn(line)` receives log lines (called from that thread).
+    `release_info` skips the API lookup when already known (e.g. cached).
     Never raises: any error is logged and reported as a failure."""
     tmp_dir = None
     try:
@@ -58,7 +61,8 @@ def install_latest_forge_flatpak(project_url: str, scope_flag: str, output_fn) -
             return False
         forge_api, owner, repo = parsed
 
-        release_info = forge_api.get_latest_release_flatpak_asset(owner, repo)
+        if not release_info:
+            release_info = forge_api.get_latest_release_flatpak_asset(owner, repo)
         if not release_info:
             output_fn(f"No .flatpak release found for {owner}/{repo}\n")
             return False
@@ -84,8 +88,13 @@ def install_latest_forge_flatpak(project_url: str, scope_flag: str, output_fn) -
 
         bundle_info = flatpak_api.get_flatpak_bundle_info(tmp_path)
         app_id = bundle_info.get("name") or f"{owner}/{repo}"
-        LocalAppsRepository().insert_or_update(
-            app_id, repo, forge_api.project_url(owner, repo), release_info["tag_name"]
+        local_apps_repository = LocalAppsRepository()
+        existing = local_apps_repository.get_by_id(app_id)
+        local_apps_repository.insert_or_update(
+            app_id,
+            existing.name if existing and existing.name else repo,
+            forge_api.project_url(owner, repo),
+            release_info["tag_name"],
         )
         return True
     except Exception as e:

@@ -16,6 +16,13 @@ from domain.conf.path_conf import PathConf
 from domain.entity.update_available_entity import UpdateAvailableEntity
 from infrastructure.api.flatpak_api import FlatpakApi
 from infrastructure.service.install_queue_service import InstallQueueService
+from infrastructure.service.forge_install_service import install_latest_forge_flatpak
+from infrastructure.service.forge_update_service import (
+    ForgeUpdateAvailableEntity,
+    get_forge_update_list,
+)
+from infrastructure.repository.local_apps_repository import LocalAppsRepository
+from infrastructure.ui.shared.icons_shared import IconsShared
 
 
 class UpdatesPage(Gtk.Box):
@@ -26,7 +33,8 @@ class UpdatesPage(Gtk.Box):
         self._get_update_list_uc = GetUpdateListUc(self._flatpak_api)
         self._on_loaded = on_loaded
         self._checkboxes = []  # list of (UpdateAvailableEntity, Gtk.CheckButton)
-        self._rows = []  # list of (Adw.ActionRow, bool) — bool = has_version
+        self._rows = []  # list of (Adw.ActionRow, Adw.PreferencesGroup)
+        self._load_generation = 0
 
         self._stack = Gtk.Stack()
         self._stack.set_vexpand(True)
@@ -48,13 +56,24 @@ class UpdatesPage(Gtk.Box):
         self._group_without_version = Adw.PreferencesGroup()
         self._group_without_version.set_title(_("Runtimes"))
 
+        self._group_forge = Adw.PreferencesGroup()
+        self._group_forge.set_title(_("Releases (GitHub, GitLab, Codeberg)"))
+        self._group_forge.set_description(
+            _("Applications installed from a project release — checked once a day")
+        )
+        self._groups = (
+            self._group_with_version,
+            self._group_forge,
+            self._group_without_version,
+        )
+
         groups_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=24)
         groups_box.set_margin_top(12)
         groups_box.set_margin_bottom(12)
         groups_box.set_margin_start(12)
         groups_box.set_margin_end(12)
-        groups_box.append(self._group_with_version)
-        groups_box.append(self._group_without_version)
+        for group in self._groups:
+            groups_box.append(group)
 
         clamp = Adw.Clamp()
         clamp.set_maximum_size(700)
@@ -89,17 +108,28 @@ class UpdatesPage(Gtk.Box):
         self.append(self._action_bar)
 
         self._stack.set_visible_child_name("loading")
-        threading.Thread(target=self._load, daemon=True).start()
+        self._load_generation += 1
+        threading.Thread(target=self._load, args=(self._load_generation,), daemon=True).start()
 
-    def _load(self):
+    def _load(self, generation: int):
         items = self._get_update_list_uc.get_list()
+        flatpak_ids = {item.app_id for item in items}
+        try:
+            forge_items = get_forge_update_list(self._flatpak_api)
+        except Exception as e:
+            print(f"Forge update check failed: {e}")
+            forge_items = []
+        # A bundle may embed its repo URL and be updated by flatpak itself.
+        items += [item for item in forge_items if item.app_id not in flatpak_ids]
         self._pinned_app_id_list:list[str]=PinnedAppsRepository().get_app_id_list()
-        GLib.idle_add(self._apply, items)
+        GLib.idle_add(self._apply, items, generation)
 
     def is_pinned(self,app_id)->bool:
         return app_id in self._pinned_app_id_list
 
-    def _apply(self, items: list[UpdateAvailableEntity]):
+    def _apply(self, items: list[UpdateAvailableEntity], generation: int):
+        if generation != self._load_generation:
+            return GLib.SOURCE_REMOVE
         if not items:
             self._stack.set_visible_child_name("empty")
             if self._on_loaded:
@@ -130,22 +160,32 @@ class UpdatesPage(Gtk.Box):
             else:
                 row.set_subtitle(item.version)
             row.add_prefix(icon)
+
+            if isinstance(item, ForgeUpdateAvailableEntity):
+                group = self._group_forge
+                skip_btn = Gtk.Button(label=_("Skip this version"))
+                skip_btn.add_css_class("flat")
+                skip_btn.set_valign(Gtk.Align.CENTER)
+                skip_btn.set_tooltip_text(
+                    _("Hide {version} until a newer release is published").format(
+                        version=item.version
+                    )
+                )
+                skip_btn.connect("clicked", self._on_skip_version_clicked, item)
+                row.add_suffix(skip_btn)
+            elif item.has_version():
+                group = self._group_with_version
+            else:
+                group = self._group_without_version
+
             row.add_suffix(check)
             row.set_activatable_widget(check)
 
             self._checkboxes.append((item, check))
+            group.add(row)
+            self._rows.append((row, group))
 
-            if item.has_version():
-                self._group_with_version.add(row)
-                self._rows.append((row, True))
-            else:
-                self._group_without_version.add(row)
-                self._rows.append((row, False))
-
-        has_with_version = any(hv for _, hv in self._rows)
-        has_without_version = any(not hv for _, hv in self._rows)
-        self._group_with_version.set_visible(has_with_version)
-        self._group_without_version.set_visible(has_without_version)
+        self._refresh_groups_visibility()
 
         self._stack.set_visible_child_name("list")
         self._action_bar.set_revealed(True)
@@ -154,6 +194,39 @@ class UpdatesPage(Gtk.Box):
         if self._on_loaded:
             self._on_loaded(len(items))
         return GLib.SOURCE_REMOVE
+
+    def _refresh_groups_visibility(self):
+        used = {group for _row, group in self._rows}
+        for group in self._groups:
+            group.set_visible(group in used)
+
+    def _on_skip_version_clicked(self, _btn, item: ForgeUpdateAvailableEntity):
+        LocalAppsRepository().set_skipped_version(item.app_id, item.version)
+        self._remove_items(lambda it: it is item)
+
+    def _remove_items(self, should_remove):
+        kept_checkboxes = []
+        kept_rows = []
+        for (item, check), (row, group) in zip(self._checkboxes, self._rows):
+            if should_remove(item):
+                group.remove(row)
+            else:
+                kept_checkboxes.append((item, check))
+                kept_rows.append((row, group))
+
+        self._checkboxes = kept_checkboxes
+        self._rows = kept_rows
+
+        if not self._checkboxes:
+            self._action_bar.set_revealed(False)
+            self._stack.set_visible_child_name("empty")
+            if self._on_loaded:
+                self._on_loaded(0)
+        else:
+            self._refresh_groups_visibility()
+            self._refresh_action_bar()
+            if self._on_loaded:
+                self._on_loaded(len(self._checkboxes))
 
     def _on_select_all_clicked(self, _btn):
         all_selected = all(check.get_active() for _item, check in self._checkboxes)
@@ -194,7 +267,14 @@ class UpdatesPage(Gtk.Box):
 
         queue_service = InstallQueueService()
         flatpak_api = self._flatpak_api
-        pending = {"count": 2}
+        forge_items = [
+            item
+            for item, _check in self._checkboxes
+            if isinstance(item, ForgeUpdateAvailableEntity)
+        ]
+        pending = {"count": 2 + len(forge_items)}
+        for item in forge_items:
+            self._start_forge_update(item, pending)
 
         for label, cmd in [
             (_("Update all (user)"), flatpak_api.get_update_all_user_scope_call()),
@@ -214,9 +294,7 @@ class UpdatesPage(Gtk.Box):
                 process.wait()
                 final_status = "done" if process.returncode == 0 else "failed"
                 GLib.idle_add(qi.set_status, final_status)
-                pending["count"] -= 1
-                if pending["count"] == 0:
-                    GLib.idle_add(self.refresh)
+                self._task_finished(pending)
 
             threading.Thread(target=_run, daemon=True).start()
 
@@ -237,18 +315,14 @@ class UpdatesPage(Gtk.Box):
         dialog.present(self.get_root())
 
     def refresh(self):
-        for row, has_version in self._rows:
-            if has_version:
-                self._group_with_version.remove(row)
-            else:
-                self._group_without_version.remove(row)
+        for row, group in self._rows:
+            group.remove(row)
         self._rows.clear()
         self._checkboxes.clear()
         self._action_bar.set_revealed(False)
-        self._group_with_version.set_visible(True)
-        self._group_without_version.set_visible(True)
         self._stack.set_visible_child_name("loading")
-        threading.Thread(target=self._load, daemon=True).start()
+        self._load_generation += 1
+        threading.Thread(target=self._load, args=(self._load_generation,), daemon=True).start()
 
     def remove_uninstalled(self):
         def _fetch():
@@ -258,35 +332,7 @@ class UpdatesPage(Gtk.Box):
         threading.Thread(target=_fetch, daemon=True).start()
 
     def _apply_remove_uninstalled(self, installed_ids: set):
-        kept_checkboxes = []
-        kept_rows = []
-        for (item, check), (row, has_version) in zip(self._checkboxes, self._rows):
-            if item.app_id in installed_ids:
-                kept_checkboxes.append((item, check))
-                kept_rows.append((row, has_version))
-            else:
-                if has_version:
-                    self._group_with_version.remove(row)
-                else:
-                    self._group_without_version.remove(row)
-
-        self._checkboxes = kept_checkboxes
-        self._rows = kept_rows
-
-        if not self._checkboxes:
-            self._action_bar.set_revealed(False)
-            self._stack.set_visible_child_name("empty")
-            if self._on_loaded:
-                self._on_loaded(0)
-        else:
-            has_with_version = any(hv for _, hv in self._rows)
-            has_without_version = any(not hv for _, hv in self._rows)
-            self._group_with_version.set_visible(has_with_version)
-            self._group_without_version.set_visible(has_without_version)
-            self._refresh_action_bar()
-            if self._on_loaded:
-                self._on_loaded(len(self._checkboxes))
-
+        self._remove_items(lambda item: item.app_id not in installed_ids)
         return GLib.SOURCE_REMOVE
 
     def _on_confirm_response(self, _dialog, response, selected):
@@ -298,6 +344,9 @@ class UpdatesPage(Gtk.Box):
         pending = {"count": len(selected)}
 
         for item in selected:
+            if isinstance(item, ForgeUpdateAvailableEntity):
+                self._start_forge_update(item, pending)
+                continue
             queue_item = queue_service.enqueue(item.app_id, item.name)
 
             def _run(qi=queue_item, it=item):
@@ -312,8 +361,34 @@ class UpdatesPage(Gtk.Box):
                 process.wait()
                 final_status = "done" if process.returncode == 0 else "failed"
                 GLib.idle_add(qi.set_status, final_status)
-                pending["count"] -= 1
-                if pending["count"] == 0:
-                    GLib.idle_add(self.refresh)
+                self._task_finished(pending)
 
             threading.Thread(target=_run, daemon=True).start()
+
+    _pending_lock = threading.Lock()
+
+    def _task_finished(self, pending: dict):
+        with self._pending_lock:
+            pending["count"] -= 1
+            last = pending["count"] == 0
+        if last:
+            GLib.idle_add(self.refresh)
+
+    def _start_forge_update(self, item: ForgeUpdateAvailableEntity, pending: dict):
+        queue_item = InstallQueueService().enqueue(
+            item.app_id, item.name, show_output_default=True
+        )
+        flatpak_api = self._flatpak_api
+
+        def _run():
+            scope_flag = "--" + flatpak_api.get_installation_scope(item.app_id)
+            ok = install_latest_forge_flatpak(
+                item.url,
+                scope_flag,
+                lambda line: GLib.idle_add(queue_item.append_output, line),
+                item.release_info,
+            )
+            GLib.idle_add(queue_item.set_status, "done" if ok else "failed")
+            self._task_finished(pending)
+
+        threading.Thread(target=_run, daemon=True).start()

@@ -6,6 +6,7 @@ from infrastructure.api.flathub_api import FlathubApi
 from infrastructure.api.oci_api import OciApi
 from infrastructure.repository.api_cache_repository import ApiCacheRepository
 from infrastructure.repository.appstream_repository import AppstreamRepository
+from infrastructure.repository.forge_release_cache_repository import ForgeReleaseCacheRepository
 from infrastructure.repository.flatpakrepo_repository import FlatpakRepoRepository
 from infrastructure.api.flatpak_api import FlatpakApi
 
@@ -24,8 +25,9 @@ from infrastructure.ui.shared.icons_shared import IconsShared
 
 class ParametersDialog(Adw.PreferencesDialog):
 
-    def __init__(self):
+    def __init__(self, on_forge_cache_reset=None):
         super().__init__()
+        self._on_forge_cache_reset = on_forge_cache_reset
         self.set_title(_("Parameters"))
 
         self._settings = UserSettingsEntity()
@@ -85,6 +87,20 @@ class ParametersDialog(Adw.PreferencesDialog):
         repo_row.add_suffix(IconsShared().get_icon_by_name(IconsShared.ICON_CHEVRON_RIGHT))
         repo_group.add(repo_row)
 
+        cache_group = Adw.PreferencesGroup()
+        cache_group.set_title(_("Release updates"))
+        page.add(cache_group)
+
+        cache_row = Adw.ActionRow(title=_("Release check cache"))
+        cache_row.set_subtitle(
+            _("GitHub, GitLab and Codeberg projects are checked once a day. Reset to check them again now.")
+        )
+        cache_btn = Gtk.Button(label=_("Reset"))
+        cache_btn.set_valign(Gtk.Align.CENTER)
+        cache_btn.connect("clicked", self._on_reset_forge_cache)
+        cache_row.add_suffix(cache_btn)
+        cache_group.add(cache_row)
+
         appearance_group = Adw.PreferencesGroup()
         appearance_group.set_title(_("Appearance"))
         page.add(appearance_group)
@@ -129,6 +145,13 @@ class ParametersDialog(Adw.PreferencesDialog):
         self._save_btn.set_sensitive(False)
         self._save_btn.connect("clicked", self._on_save)
         save_group.add(self._save_btn)
+
+    def _on_reset_forge_cache(self, btn):
+        ForgeReleaseCacheRepository().reset()
+        btn.set_sensitive(False)
+        if self._on_forge_cache_reset:
+            self._on_forge_cache_reset()
+        self.add_toast(Adw.Toast.new(_("Release cache reset — checking for updates again")))
 
     def _on_manage_repos(self, _row):
         FlatpakRepoDialog().present(self)

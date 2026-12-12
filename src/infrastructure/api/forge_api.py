@@ -166,16 +166,27 @@ class ForgeApi:
         return bool(release_obj.get("prerelease") or release_obj.get("draft"))
 
     def get_latest_release_flatpak_asset(self, owner: str, repo: str) -> dict | None:
+        return self.fetch_latest_release_flatpak_asset(owner, repo)[1]
+
+    def fetch_latest_release_flatpak_asset(self, owner: str, repo: str) -> tuple[bool, dict | None]:
+        """(reachable, release_info): reachable is False on network/API error
+        (rate limit, offline…), so callers can avoid caching a failure."""
         data = self._list_releases(owner, repo, 20, 1)
         if not isinstance(data, list):
-            return None
+            return False, None
+        # Tags published after the picked release (prereleases, releases
+        # without a .flatpak): an install of one of them is not outdated.
+        newer_tags = []
         for release_obj in data:
-            if self._is_prerelease(release_obj):
-                continue
-            asset = self._extract_flatpak_asset(release_obj, owner, repo)
-            if asset:
-                return asset
-        return None
+            tag_name = release_obj.get("tag_name", "")
+            if not self._is_prerelease(release_obj):
+                asset = self._extract_flatpak_asset(release_obj, owner, repo)
+                if asset:
+                    asset["newer_tags"] = newer_tags
+                    return True, asset
+            if tag_name:
+                newer_tags.append(tag_name)
+        return True, None
 
     def get_releases_with_flatpak_asset(
         self, owner: str, repo: str, limit: int = 10, page: int = 1

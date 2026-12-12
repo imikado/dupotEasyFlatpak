@@ -21,6 +21,7 @@ class PathConf:
     USERSETTINGS = "user_settings.json"
     PINNED_APP_LIST="pinned_app_list.json"
     LOCAL_APP_LIST="local_app_list.json"
+    FORGE_RELEASE_CACHE = "forge_release_cache.json"
 
     def __new__(cls):
         if cls._instance is None:
@@ -98,3 +99,6 @@ class PathConf:
 
     def get_local_app_list_path(self)->str:
         return self.get_path_list_join([self.get_data_path(), self.LOCAL_APP_LIST])
+
+    def get_forge_release_cache_path(self) -> str:
+        return self.get_path_list_join([self.get_data_path(), self.FORGE_RELEASE_CACHE])

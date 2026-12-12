@@ -294,6 +294,7 @@ class MainWindow(Adw.ApplicationWindow):
                 updates_stack_page.set_visible(count > 0),
             )
         )
+        self._updates_page = updates_page
         updates_stack_page = view_stack.add_titled_with_icon(
             updates_page,
             "updates",
@@ -507,7 +508,10 @@ class MainWindow(Adw.ApplicationWindow):
         return wrapper
 
     def _on_menu_parameters(self, _action, _param):
-        ParametersDialog().present(self)
+        ParametersDialog(
+            on_forge_cache_reset=lambda: getattr(self, "_updates_page", None)
+            and self._updates_page.refresh()
+        ).present(self)
 
     def _navigate_to_pending(self):
         stack = self.navigation_view.get_navigation_stack()

@@ -77,6 +77,12 @@ class LocalAppsRepository():
         target_id = existing.id if existing else id
         return self.insert_or_update(target_id, name, url, version)
 
+    def set_skipped_version(self, id: str, version: str):
+        local_app = self.get_by_id(id)
+        if local_app:
+            local_app.skipped_version = version or ""
+            self.save()
+
     def delete(self,id:str):
         filtered_list=[]
         for local_app_loop in self._local_app_list:
