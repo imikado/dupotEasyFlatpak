@@ -117,6 +117,15 @@ def main():
         data_path = path_conf.get_data_path()
         print(f"data path is {data_path}")
 
+        # Bundles downloaded by the forge install flow live in
+        # cache/downloads/<tmp>/. The install page deletes its own bundle
+        # once the install finishes, but a cancelled install or a crash can
+        # leave one behind (hundreds of MB) — purge leftovers at startup,
+        # before any new download can appear.
+        downloads_dir = os.path.join(GLib.get_user_cache_dir(), "downloads")
+        if os.path.isdir(downloads_dir):
+            shutil.rmtree(downloads_dir, ignore_errors=True)
+
         system_api.make_tree_writable(path_conf.get_database_path())
         system_api.make_tree_writable(path_conf.get_installed_version_path())
 
@@ -145,11 +154,22 @@ def main():
             print(f"user setting is missing : {user_settings_current_path}")
             should_copy_default_user_settings = True
         else:
-            current_user_settings.load(
-                system_api.read_json_file_obj(user_settings_current_path)
-            )
+            try:
+                current_user_settings.load(
+                    system_api.read_json_file_obj(user_settings_current_path)
+                )
+            except (OSError, ValueError, AttributeError, TypeError) as e:
+                # Corrupt/truncated settings file (a crash while an older
+                # version wrote it non-atomically): start over from the
+                # defaults instead of hanging on the loading screen.
+                print(f"user settings file is invalid, resetting to defaults: {e}")
+                current_user_settings.reset_to_defaults()
+                should_copy_default_user_settings = True
 
-            if UserSettingsEntity.DEFAULT_VERSION != current_user_settings.version:
+            if (
+                not should_copy_default_user_settings
+                and UserSettingsEntity.DEFAULT_VERSION != current_user_settings.version
+            ):
                 print(
                     f"user settings is already there, but version is different current:{current_user_settings.version} vs application {UserSettingsEntity.DEFAULT_VERSION}"
                 )
@@ -182,7 +202,7 @@ def main():
 
         if not should_reset_lastupdate:
             api_cache_parameter_entity = ApiCacheRepository().get_by_id(ApiCacheRepositoryContract.ID_PARAMETERS)
-            if(api_cache_parameter_entity.get_api_last_lang()!=lang_code):
+            if api_cache_parameter_entity is None or api_cache_parameter_entity.get_api_last_lang()!=lang_code:
                 should_reset_lastupdate=True
 
         application_version_entity = ApplicationVersionEntity()

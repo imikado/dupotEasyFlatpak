@@ -73,9 +73,16 @@ class UserSettingsEntity:
         self.show_features_at_startup = self.DEFAULT_SHOW_FEATURES_AT_STARTUP
 
     def load(self, raw_obj: object):
-        self.version = raw_obj[self.FIELD_VERSION]
-        self.installation_scope = raw_obj[self.FIELD_INSTALLATION_SCOPE]
-        self.installation_game_path = raw_obj[self.FIELD_INSTALLATION_GAME_PATH]
+        # Tolerate missing keys (settings written by an older version):
+        # fall back to defaults instead of raising KeyError in init_fn,
+        # which used to leave the loading screen up forever.
+        self.version = raw_obj.get(self.FIELD_VERSION, self.DEFAULT_VERSION)
+        self.installation_scope = raw_obj.get(
+            self.FIELD_INSTALLATION_SCOPE, self.DEFAULT_INSTALLATION_SCOPE
+        )
+        self.installation_game_path = raw_obj.get(
+            self.FIELD_INSTALLATION_GAME_PATH, self.DEFAULT_GAME_PATH
+        )
 
         if self.FIELD_THEME in raw_obj:
             self.theme = raw_obj[self.FIELD_THEME]

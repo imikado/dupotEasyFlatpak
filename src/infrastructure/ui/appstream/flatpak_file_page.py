@@ -1,4 +1,5 @@
 import os
+import shutil
 import tempfile
 import threading
 
@@ -226,6 +227,18 @@ class FlatpakFilePage(Adw.NavigationPage):
         dialog.present(self)
         return GLib.SOURCE_REMOVE
 
+    def _cleanup_downloaded_bundle(self):
+        # Bundles we downloaded ourselves (forge flow) sit in their own
+        # mkdtemp dir under cache/downloads — once the install is over
+        # (success or failure) the file is dead weight (hundreds of MB).
+        # Never touch a user-picked file from their own folders.
+        downloads_dir = os.path.realpath(
+            os.path.join(GLib.get_user_cache_dir(), "downloads")
+        )
+        file_path = os.path.realpath(self._file_path)
+        if file_path.startswith(downloads_dir + os.sep):
+            shutil.rmtree(os.path.dirname(file_path), ignore_errors=True)
+
     def _start_install(self):
         app_id = self._info.get("name", os.path.basename(self._file_path))
         app_name = self._derive_display_name(app_id)
@@ -245,6 +258,7 @@ class FlatpakFilePage(Adw.NavigationPage):
             )
             result = flatpak_api.get_info_by_id(app_id)
             final_status = "done" if result.returncode == 0 else "failed"
+            self._cleanup_downloaded_bundle()
             if final_status == "done":
                 # Not in the Flathub appstream DB (installed from a local
                 # bundle) — track it so the Installed page can still show

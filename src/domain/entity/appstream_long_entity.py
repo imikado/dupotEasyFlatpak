@@ -151,7 +151,7 @@ class AppstreamLongEntity:
             if self.FIELD_BRANDING_DARK in branding:
                 self._branding_dark = branding[self.FIELD_BRANDING_DARK]
             if self.FIELD_BRANDING_LIGHT in branding:
-                self._branding_dark = branding[self.FIELD_BRANDING_LIGHT]
+                self._branding_light = branding[self.FIELD_BRANDING_LIGHT]
 
     def loadl_url_obj(self):
         if not self.url_obj:
@@ -206,8 +206,12 @@ class AppstreamLongEntity:
         return f"{value:.1f} MB"
 
     def should_update(self, current_timestamp) -> bool:
+        last_update = self.last_update
+        # Legacy rows stored milliseconds — normalize to seconds.
+        if last_update > current_timestamp:
+            last_update //= 1000
         if (
-            self.last_update + self.LAST_UPDATE_MAX_DAYS * 60 * 60 * 24
+            last_update + self.LAST_UPDATE_MAX_DAYS * 60 * 60 * 24
         ) < current_timestamp:
             return True
         return False

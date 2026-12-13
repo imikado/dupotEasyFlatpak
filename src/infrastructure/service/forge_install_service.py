@@ -6,7 +6,7 @@ import tempfile
 from gi.repository import GLib
 
 from infrastructure.api.flatpak_api import FlatpakApi
-from infrastructure.api.forge_api import parse_forge_url
+from infrastructure.api.forge_api import parse_forge_url, sanitize_asset_name
 from infrastructure.repository.local_apps_repository import LocalAppsRepository
 
 
@@ -73,7 +73,11 @@ def install_latest_forge_flatpak(
         downloads_dir = os.path.join(GLib.get_user_cache_dir(), "downloads")
         os.makedirs(downloads_dir, exist_ok=True)
         tmp_dir = tempfile.mkdtemp(dir=downloads_dir)
-        tmp_path = os.path.join(tmp_dir, release_info["asset_name"])
+        asset_name = sanitize_asset_name(release_info["asset_name"])
+        if not asset_name:
+            output_fn(f"Unsafe asset name: {release_info['asset_name']!r}\n")
+            return False
+        tmp_path = os.path.join(tmp_dir, asset_name)
 
         output_fn(
             f"Downloading {release_info['asset_name']} from {forge_api.NAME} {owner}/{repo}…\n"

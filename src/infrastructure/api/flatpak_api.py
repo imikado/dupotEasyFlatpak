@@ -1,5 +1,6 @@
 import os
 import subprocess
+import threading
 
 from domain.contract.flatpak_api_contract import FlatpakApiContract
 from domain.entity.flatpak_history_entity import FlatpakHistoryEntity
@@ -13,11 +14,15 @@ from infrastructure.repository.pinned_apps_repository import PinnedAppsRepositor
 class FlatpakApi(FlatpakApiContract):
 
     _instance = None
+    _instance_lock = threading.Lock()
 
     def __new__(cls):
         if cls._instance is None:
-            cls._instance = super().__new__(cls)
-            cls._instance._history_cache_by_id_list = {}
+            with cls._instance_lock:
+                if cls._instance is None:
+                    instance = super().__new__(cls)
+                    instance._history_cache_by_id_list = {}
+                    cls._instance = instance
         return cls._instance
 
     def is_running_flatpak(self) -> bool:
@@ -699,6 +704,29 @@ class FlatpakApi(FlatpakApiContract):
             )
         return ["fc-cache", "-f", "-v"]
 
+    def is_arabic_font_shaping_broken(self) -> bool:
+        """True when fontconfig resolves Arabic to a font without Arabic
+        coverage — the symptom of a stale font cache that renders Arabic
+        text as disconnected glyphs (main.py refreshes the cache then).
+        Checked in the app's own environment (the sandbox when running as
+        a Flatpak): that's where text is rendered and where
+        get_clean_cache_call() refreshes the cache. Conservative: any
+        error/timeout means "can't tell" → False, never block startup."""
+        try:
+            result = subprocess.run(
+                ["fc-match", "-f", "%{lang}", "sans-serif:lang=ar"],
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            return False
+        if result.returncode != 0:
+            return False
+        # fc-match prints lang coverage pipe-separated ("aa|ab|af|ar|…").
+        langs = {token.strip() for token in result.stdout.replace(",", "|").split("|")}
+        return "ar" not in langs
+
     def get_repair_user_call(self) -> list:
         return self._cmd("repair", "--user")
 
@@ -744,7 +772,7 @@ class FlatpakApi(FlatpakApiContract):
             )
 
         resultsystem = subprocess.run(
-            self._cmd("remotes", "-u","--columns=name,url"),
+            self._cmd("remotes", "--system","--columns=name,url"),
             capture_output=True,
             text=True,
         )

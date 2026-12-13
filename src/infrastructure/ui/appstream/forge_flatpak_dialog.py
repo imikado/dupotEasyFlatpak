@@ -11,7 +11,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, GLib, Gtk
 
 from infrastructure.api.flatpak_api import FlatpakApi
-from infrastructure.api.forge_api import parse_forge_url
+from infrastructure.api.forge_api import parse_forge_url, sanitize_asset_name
 from infrastructure.repository.local_apps_repository import LocalAppsRepository
 
 
@@ -189,9 +189,12 @@ def download_and_open_install_page(
         downloads_dir = os.path.join(GLib.get_user_cache_dir(), "downloads")
         os.makedirs(downloads_dir, exist_ok=True)
         tmp_dir = tempfile.mkdtemp(dir=downloads_dir)
-        tmp_path = os.path.join(tmp_dir, release_info["asset_name"])
+        asset_name = sanitize_asset_name(release_info["asset_name"])
+        tmp_path = os.path.join(tmp_dir, asset_name) if asset_name else ""
 
-        ok = forge_api.download_asset(release_info["download_url"], tmp_path)
+        ok = bool(asset_name)
+        if ok:
+            ok = forge_api.download_asset(release_info["download_url"], tmp_path)
 
         app_id = None
         if ok:

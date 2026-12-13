@@ -147,7 +147,8 @@ class AppstreamRepository(AppstreamRepositoryContract):
 
     def get_list_by_category_id(self, category_id: str) -> list[AppstreamShortEntity]:
         rows = self._db.execute(
-            f"SELECT id, name, icon, summary, flatpakRepoIdList FROM appstream WHERE categoryIdList like '%{category_id}%'{self._get_arch_filter_sql()}",
+            f"SELECT id, name, icon, summary, flatpakRepoIdList FROM appstream WHERE categoryIdList like ?{self._get_arch_filter_sql()}",
+            (f"%{category_id}%",),
         )
         return [
             AppstreamShortEntity(row["id"], row["name"], row["icon"], row["summary"], flatpak_repo_id_list=row["flatpakRepoIdList"])
@@ -159,12 +160,13 @@ class AppstreamRepository(AppstreamRepositoryContract):
     ) -> list[AppstreamShortEntity]:
         rows = self._db.execute(
             f"""SELECT id, name, icon, summary, flatpakRepoIdList,
-                CASE WHEN name LIKE '%{search}%' THEN 1 ELSE 2 END AS priority
+                CASE WHEN name LIKE ? THEN 1 ELSE 2 END AS priority
                 FROM appstream
-                WHERE categoryIdList LIKE '%{category_id}%'
-                AND (name LIKE '%{search}%' OR summary LIKE '%{search}%')
+                WHERE categoryIdList LIKE ?
+                AND (name LIKE ? OR summary LIKE ?)
                 {self._get_arch_filter_sql()}
                 ORDER BY priority""",
+            (f"%{search}%", f"%{category_id}%", f"%{search}%", f"%{search}%"),
         )
         return [
             AppstreamShortEntity(row["id"], row["name"], row["icon"], row["summary"], flatpak_repo_id_list=row["flatpakRepoIdList"])
@@ -174,11 +176,12 @@ class AppstreamRepository(AppstreamRepositoryContract):
     def get_list_by_seach(self, search: str) -> list[AppstreamShortEntity]:
         rows = self._db.execute(
             f"""SELECT id, name, icon, summary, flatpakRepoIdList,
-                CASE WHEN name LIKE '%{search}%' THEN 1 ELSE 2 END AS priority
+                CASE WHEN name LIKE ? THEN 1 ELSE 2 END AS priority
                 FROM appstream
-                WHERE (name LIKE '%{search}%' OR summary LIKE '%{search}%')
+                WHERE (name LIKE ? OR summary LIKE ?)
                 {self._get_arch_filter_sql()}
                 ORDER BY priority""",
+            (f"%{search}%", f"%{search}%", f"%{search}%"),
         )
         return [
             AppstreamShortEntity(row["id"], row["name"], row["icon"], row["summary"], flatpak_repo_id_list=row["flatpakRepoIdList"])
@@ -189,7 +192,8 @@ class AppstreamRepository(AppstreamRepositoryContract):
         self, category_id: str
     ) -> list[AppstreamShortEntity]:
         rows = self._db.execute(
-            f"SELECT id, name, icon, summary, flatpakRepoIdList FROM appstream WHERE categoryIdList like '%{category_id}%'{self._get_arch_filter_sql()} LIMIT 10",
+            f"SELECT id, name, icon, summary, flatpakRepoIdList FROM appstream WHERE categoryIdList like ?{self._get_arch_filter_sql()} LIMIT 10",
+            (f"%{category_id}%",),
         )
         return [
             AppstreamShortEntity(row["id"], row["name"], row["icon"], row["summary"], flatpak_repo_id_list=row["flatpakRepoIdList"])
@@ -227,9 +231,8 @@ class AppstreamRepository(AppstreamRepositoryContract):
                     icon,
                     releaseObjList,
                     summary,
-                    description,
-                    urlObj
-                     ) values (?,?,?,?,?,?,?,?,?,?,?,?) """,
+                    description
+                     ) values (?,?,?,?,?,?,?,?,?,?,?) """,
                 (
                     app_id,
                     name,
@@ -237,12 +240,11 @@ class AppstreamRepository(AppstreamRepositoryContract):
                     json.dumps([flatpak_repo_id]),
                     '[]',
                     '{}',
-                    '{}',
+                    json.dumps({"homepage":flatpak_repo_id}),
                     '',
                     '[]',
                     'From '+flatpak_repo_id,
                     '<p>From '+flatpak_repo_id+'</p>',
-                    json.dumps({"homepage":flatpak_repo_id})
                 ),
             )
 
@@ -360,7 +362,7 @@ class AppstreamRepository(AppstreamRepositoryContract):
                         screenshots.append(screenshot)
 
         releases = raw_obj.get("releases", [])
-        last_update = int(time.time() * 1000)
+        last_update = int(time.time())
 
         url_obj = raw_obj.get("urls", {}) or {}
 

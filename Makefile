@@ -1,4 +1,4 @@
-.PHONY: run clean install uninstall
+.PHONY: run test clean install uninstall
 
 PREFIX ?= /usr/local
 DESTDIR ?=
@@ -11,6 +11,9 @@ PYTHON ?= python3
 
 run:
 	python src/main.py
+
+test:
+	$(PYTHON) -m unittest discover -s tests -t . -v
 
 clean:
 	find . -type d -name __pycache__ -exec rm -rf {} +

@@ -83,7 +83,9 @@ def main():
 
         log("refreshing home lists (trending, popular, new, updated, apps of the week)")
         home_uc = GetHomeContentUC(api_cache_repository, appstream_repository, flathub_api, system_api, auto_sync=False)
-        home_uc.update_parameters_in_cache(home_uc.get_entity_in_cache().update_home_api_updated_timestamp(0))
+        parameters_entity = home_uc.get_entity_in_cache()
+        if parameters_entity is not None:
+            home_uc.update_parameters_in_cache(parameters_entity.update_home_api_updated_timestamp(0))
         home_uc.load()
 
         uc.process_insert_missing(api_ids)
@@ -96,8 +98,9 @@ def main():
             os.chmod(os.path.join(asset_icons, name), 0o644)
 
         params = api_cache_repository.get_by_id(ApiCacheRepositoryContract.ID_PARAMETERS)
-        params.update_api_last_sync_timestamp(system_api.get_datetime_current_timestamp(), "en")
-        api_cache_repository.update_by_id(ApiCacheRepositoryContract.ID_PARAMETERS, params.get_content_as_object())
+        if params is not None:
+            params.update_api_last_sync_timestamp(system_api.get_datetime_current_timestamp(), "en")
+            api_cache_repository.update_by_id(ApiCacheRepositoryContract.ID_PARAMETERS, params.get_content_as_object())
 
         after = len(appstream_repository.get_all_app_id_list())
         DatabaseApi().close()

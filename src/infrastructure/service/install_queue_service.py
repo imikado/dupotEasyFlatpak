@@ -1,5 +1,8 @@
+import threading
 from dataclasses import dataclass, field
 from typing import Callable, List
+
+from gi.repository import GLib
 
 
 @dataclass
@@ -31,42 +34,54 @@ class InstallQueueItem:
 
     def append_output(self, line: str):
         self.output_lines.append(line)
+        # Subscribers touch GTK widgets — always notify on the UI thread,
+        # whoever calls us (workers stream output from their own thread).
         for cb in list(self._output_callbacks):
-            cb(line)
+            GLib.idle_add(cb, line)
 
     def set_status(self, status: str):
         self.status = status
         for cb in list(self._status_callbacks):
-            cb(status)
+            GLib.idle_add(cb, status)
 
 
 class InstallQueueService:
     _instance = None
+    _instance_lock = threading.Lock()
 
     def __new__(cls):
         if cls._instance is None:
-            cls._instance = super().__new__(cls)
-            cls._instance._items = []
-            cls._instance._change_callbacks = []
+            with cls._instance_lock:
+                if cls._instance is None:
+                    instance = super().__new__(cls)
+                    instance._items = []
+                    instance._change_callbacks = []
+                    cls._instance = instance
         return cls._instance
 
     def enqueue_external(self, pid: int, app_id: str, app_name: str, action: str = "") -> InstallQueueItem | None:
         """Register a flatpak process started outside this app. Returns None if already tracked."""
-        for item in self._items:
-            if item.external_pid == pid:
-                return None
-        item = InstallQueueItem(app_id=app_id, app_name=app_name, external_pid=pid, external_action=action)
-        self._items.append(item)
-        for cb in list(self._change_callbacks):
-            cb()
+        with self._instance_lock:
+            for item in self._items:
+                if item.external_pid == pid:
+                    return None
+            item = InstallQueueItem(app_id=app_id, app_name=app_name, external_pid=pid, external_action=action)
+            self._items.append(item)
+        self._notify_changed()
         return item
 
     def enqueue(self, app_id: str, app_name: str, scope: str = "user", show_output_default: bool = False) -> InstallQueueItem:
         item = InstallQueueItem(app_id=app_id, app_name=app_name, scope=scope, show_output_default=show_output_default)
-        self._items.append(item)
-        for cb in list(self._change_callbacks):
-            cb()
+        with self._instance_lock:
+            self._items.append(item)
+        self._notify_changed()
         return item
+
+    def _notify_changed(self):
+        # Subscribers rebuild widgets / show toasts — marshal to the UI
+        # thread: enqueue callers include background detection threads.
+        for cb in list(self._change_callbacks):
+            GLib.idle_add(cb)
 
     def get_all(self) -> List[InstallQueueItem]:
         return list(self._items)

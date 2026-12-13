@@ -150,10 +150,11 @@ class ForgeApi:
     def _extract_flatpak_asset(self, release_obj: dict, owner: str, repo: str) -> dict | None:
         # GitHub-shaped release (also Gitea/Forgejo): assets[].browser_download_url
         candidates = [
-            (asset.get("name", ""), asset.get("browser_download_url", ""))
+            (sanitize_asset_name(asset.get("name", "")), asset.get("browser_download_url", ""))
             for asset in release_obj.get("assets") or []
             if asset.get("name", "").endswith(".flatpak")
         ]
+        candidates = [(name, url) for name, url in candidates if name]
         picked = self._pick_flatpak_asset(candidates)
         if not picked:
             return None
@@ -226,6 +227,20 @@ class ForgeApi:
         # correctly, rate-limited HTML error page, ...) is still a failure —
         # don't let an empty/corrupt bundle reach the install step.
         return os.path.getsize(dest_path) > 0
+
+
+def sanitize_asset_name(name: str) -> str | None:
+    """Asset names come from free-form release metadata (and persist in the
+    release cache), so they must never be trusted as path components:
+    reject separators, absolute paths and parent refs. Returns None when
+    the name is unsafe."""
+    if not isinstance(name, str) or not name or name in (".", ".."):
+        return None
+    if "/" in name or "\\" in name or ".." in name:
+        return None
+    if os.path.isabs(name):
+        return None
+    return name
 
 
 def get_forge_api(url: str) -> ForgeApi | None:

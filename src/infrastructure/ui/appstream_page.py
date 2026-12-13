@@ -2,6 +2,7 @@ import re
 import subprocess
 import threading
 import urllib.request
+import weakref
 from domain.UseCase.get_recipe_content_uc import GetRecipeContentUc
 import gi
 from infrastructure.api.flathub_api import FlathubApi
@@ -16,6 +17,30 @@ gi.require_version("Gdk", "4.0")
 gi.require_version("Adw", "1")
 
 from gi.repository import Gtk, Adw, GLib, Gdk, Gio
+
+# Static CSS for the app page and the screenshot viewer. Registered once
+# per display — adding a fresh global provider on every page/screenshot
+# open leaked providers for the whole session (audit point 49).
+_css_provider = Gtk.CssProvider()
+_css_provider.load_from_string(
+    ".verified-circle { background-color: @accent_bg_color;"
+    " border-radius: 9999px; padding: 3px; }"
+    " .verified-circle image { color: @accent_fg_color; }"
+    " .source-badge { border: 1px solid @borders;"
+    " border-radius: 9999px; padding: 1px 6px; min-height: 0; }"
+    " .ss-backdrop { background-color: rgba(0,0,0,0.85); }"
+)
+_css_registered_displays = weakref.WeakSet()
+
+
+def _ensure_css(display):
+    if display is None or display in _css_registered_displays:
+        return
+    Gtk.StyleContext.add_provider_for_display(
+        display, _css_provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+    )
+    _css_registered_displays.add(display)
+
 
 import domain.conf.app_state as app_state
 from domain.entity.appstream_long_entity import AppstreamLongEntity
@@ -49,17 +74,7 @@ class AppstreamPage(Adw.NavigationPage):
 
     def __init__(self, app: AppstreamLongEntity):
         super().__init__()
-        css = Gtk.CssProvider()
-        css.load_from_string(
-            ".verified-circle { background-color: @accent_bg_color;"
-            " border-radius: 9999px; padding: 3px; }"
-            " .verified-circle image { color: @accent_fg_color; }"
-            " .source-badge { border: 1px solid @borders;"
-            " border-radius: 9999px; padding: 1px 6px; min-height: 0; }"
-        )
-        Gtk.StyleContext.add_provider_for_display(
-            Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
-        )
+        _ensure_css(Gdk.Display.get_default())
         self.set_title(app.name)
         self.set_child(self._build(app))
 
@@ -727,15 +742,6 @@ class AppstreamPage(Adw.NavigationPage):
         backdrop = Gtk.Box()
         backdrop.set_hexpand(True)
         backdrop.set_vexpand(True)
-        backdrop_css = Gtk.CssProvider()
-        backdrop_css.load_from_string(
-            ".ss-backdrop { background-color: rgba(0,0,0,0.85); }"
-        )
-        Gtk.StyleContext.add_provider_for_display(
-            Gdk.Display.get_default(),
-            backdrop_css,
-            Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
-        )
         backdrop.add_css_class("ss-backdrop")
 
         viewer_overlay = Gtk.Overlay()

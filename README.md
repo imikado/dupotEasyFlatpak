@@ -17,7 +17,7 @@
 
 ---
 
-Easy Flatpak wraps the `flatpak` command line in a clean [GTK4 + libadwaita](https://gnome.org) interface, so installing, updating and managing apps never needs a terminal. Browse Flathub, install from GitHub releases or local `.flatpak` files, set up extra repositories, and let **recipes** pre-configure tricky apps (like Steam) for you automatically.
+Easy Flatpak wraps the `flatpak` command line in a clean [GTK4 + libadwaita](https://gnome.org) interface, so installing, updating and managing apps never needs a terminal. Browse Flathub, install from GitHub, GitLab or Codeberg releases or local `.flatpak` files, set up extra repositories, and let **recipes** pre-configure tricky apps (like Steam) for you automatically.
 
 ## 📦 Install
 
@@ -32,10 +32,12 @@ flatpak install flathub org.dupot.easyflatpak
 
 - **Browse & search** Flathub's full catalog — trending, popular, apps of the week, by category, or free text search
 - **One-click install** straight from the grid, with parallel installs tracked in a live Pending queue
-- **Recipes**: guided setup for apps that need extra configuration before they work well — e.g. Steam, Lutris, Heroic, Bottles — asks for a games folder once and reuses it everywhere
+- **Recipes**: guided setup for apps that need extra configuration before they work well — e.g. Steam, Lutris, Heroic, Bottles, OpenRGB — asks for a games folder once and reuses it everywhere; recipes can also apply permission overrides (sound, devices, environment…) and optionally install companion apps or extensions
 - **Bundles**: install a curated group of applications in one go
 - **Downgrade & pin**: roll back to a previous version and pin it so it's skipped on future updates
-- **Install anything**: local `.flatpak` files, GitHub projects that publish `.flatpak` release assets, or your own custom/OCI Flatpak repositories
+- **Install anything**: local `.flatpak` files, projects on GitHub, GitLab or Codeberg (incl. Gitea/Forgejo instances) that publish `.flatpak` release assets, or your own custom/OCI Flatpak repositories
+- **Forge updates**: detect and install new releases for apps you installed from GitHub, GitLab or Codeberg
+- **In-app features guide**: a welcome overview of everything the app can do
 - **Import / Export**: back up your installed apps (with their install scope and permission overrides) and restore them on another machine
 - **Permission overrides**: edit an app's filesystem access without touching the terminal
 - **User & system scope** support, with architecture filtering
@@ -131,6 +133,14 @@ The provided `flake.nix` sets up a complete dev shell (Python, GTK4, libadwaita 
 ```bash
 nix develop
 make run
+```
+
+### Tests
+
+The regression suite uses Python's standard `unittest` — no display server or extra dependencies required:
+
+```bash
+make test
 ```
 
 ### Translations

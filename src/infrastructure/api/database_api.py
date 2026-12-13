@@ -1,6 +1,7 @@
 import json
 import sqlite3
 import os
+import threading
 
 from domain.conf.path_conf import PathConf
 
@@ -8,16 +9,20 @@ from domain.conf.path_conf import PathConf
 class DatabaseApi:
 
     _instance = None
+    _instance_lock = threading.Lock()
 
     def __new__(cls):
         if cls._instance is None:
+            with cls._instance_lock:
+                if cls._instance is None:
+                    path_conf = PathConf()
 
-            path_conf = PathConf()
-
-            cls._instance = super().__new__(cls)
-            cls._instance._connection = sqlite3.connect(path_conf.get_database_path(), check_same_thread=False)
-            cls._instance._connection.row_factory = sqlite3.Row
-            cls._instance._migrate_schema()
+                    instance = super().__new__(cls)
+                    instance._lock = threading.Lock()
+                    instance._connection = sqlite3.connect(path_conf.get_database_path(), check_same_thread=False)
+                    instance._connection.row_factory = sqlite3.Row
+                    instance._migrate_schema()
+                    cls._instance = instance
         return cls._instance
 
     def __init__(self):
@@ -78,10 +83,13 @@ class DatabaseApi:
             self._connection.commit()
 
     def execute(self, query: str, params: tuple = ()) -> list:
-        cursor = self._connection.cursor()
-        cursor.execute(query, params)
-        self._connection.commit()
-        return cursor.fetchall()
+        # One shared connection across threads: serialize execute+commit so
+        # one thread's commit can't validate another's in-flight writes.
+        with self._lock:
+            cursor = self._connection.cursor()
+            cursor.execute(query, params)
+            self._connection.commit()
+            return cursor.fetchall()
 
     def close(self):
         self._connection.close()

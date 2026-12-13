@@ -118,13 +118,14 @@
   <releases>
 
 
-    <release date="2026-12-12" version="4.11.0">
+    <release date="2026-12-12" version="4.12.0">
       <description>
         <ul>
           <li>Detect and install updates for applications installed from GitHub, GitLab and Codeberg releases</li>
           <li>Bug fixes</li>
           <li>Update applications database</li>
           <li>Improvements</li>
+          <li>Add unit tests</li>
         </ul>
       </description>
     </release>

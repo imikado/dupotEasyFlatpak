@@ -20,11 +20,33 @@ class SystemApi(SystemApiContract):
         return open(path, "r").read()
 
     def write_file(self, path: str, content: str):
-        open(path, "w").write(content)
+        self._write_atomic(path, content)
 
     def write_json_file(self, path: str, data: any):
-        with open(path, "w") as f:
-            json.dump(data, f, indent=2)
+        self._write_atomic(path, json.dumps(data, indent=2))
+
+    @staticmethod
+    def _write_atomic(path: str, content: str):
+        # Write to a unique temp file in the same directory, then rename:
+        # a crash or full disk mid-write must never leave a truncated JSON
+        # at `path` — startup reads these files back (settings, version,
+        # local/pinned apps) and a corrupt one used to hang the loading
+        # screen forever. Unique name (not a fixed ".tmp") so concurrent
+        # writers can't clobber each other's temp file.
+        dir_name = os.path.dirname(path) or "."
+        fd, tmp_path = tempfile.mkstemp(dir=dir_name, prefix=".tmp-")
+        try:
+            with os.fdopen(fd, "w") as f:
+                f.write(content)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp_path, path)
+        except BaseException:
+            try:
+                os.remove(tmp_path)
+            except OSError:
+                pass
+            raise
 
     def write_binary_file(self, path: str, data: bytes):
         with open(path, "wb") as f:

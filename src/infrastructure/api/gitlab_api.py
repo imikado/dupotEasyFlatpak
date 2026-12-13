@@ -1,7 +1,7 @@
 import re
 import urllib.parse
 
-from infrastructure.api.forge_api import ForgeApi
+from infrastructure.api.forge_api import ForgeApi, sanitize_asset_name
 
 
 class GitlabApi(ForgeApi):
@@ -34,7 +34,9 @@ class GitlabApi(ForgeApi):
             url = link.get("direct_asset_url") or link.get("url", "")
             if name.endswith(".flatpak") or url.endswith(".flatpak"):
                 asset_name = name if name.endswith(".flatpak") else url.rsplit("/", 1)[-1]
-                candidates.append((asset_name, url))
+                asset_name = sanitize_asset_name(asset_name)
+                if asset_name:
+                    candidates.append((asset_name, url))
 
         if not candidates:
             for url in self._UPLOAD_LINK_RE.findall(body):
@@ -42,7 +44,10 @@ class GitlabApi(ForgeApi):
                     url = self.project_url(owner, repo) + url
                 elif url.startswith("/"):
                     url = f"https://{self.host}{url}"
-                candidates.append((urllib.parse.unquote(url.rsplit("/", 1)[-1]), url))
+                # unquote can reintroduce separators (%2F → /) — sanitize after it
+                asset_name = sanitize_asset_name(urllib.parse.unquote(url.rsplit("/", 1)[-1]))
+                if asset_name:
+                    candidates.append((asset_name, url))
 
         picked = self._pick_flatpak_asset(candidates)
         if not picked:

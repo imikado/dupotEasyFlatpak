@@ -6,6 +6,7 @@ from domain.contract.flatpak_api_contract import FlatpakApiContract
 from domain.contract.flatpakrepo_repository_contract import FlatpakRepoRepositoryContract
 from domain.contract.oci_api_contract import OciApiContract
 from domain.contract.system_api_contract import SystemApiContract
+from domain.entity.api_cache_entity import ApiCacheEntity
 from domain.entity.flatpakrepo_entity import FlatpakRepoEntity
 
 
@@ -51,12 +52,12 @@ class UpdateDatabaseFromApiUc:
 
     def process(self):
 
-        if not self.should_sync_api():
-            return
-
-        print("need to sync from api")
-
         try:
+            if not self.should_sync_api():
+                return
+
+            print("need to sync from api")
+
             self._process()
         except Exception as e:
             import traceback
@@ -72,7 +73,9 @@ class UpdateDatabaseFromApiUc:
             ApiCacheRepositoryContract.ID_APPS_OF_WEEK
         )
 
-        app_id_of_the_week_list = api_cache_entity.get_app_id_list()
+        app_id_of_the_week_list = (
+            api_cache_entity.get_app_id_list() if api_cache_entity is not None else []
+        )
         for app_id_of_the_week_loop in app_id_of_the_week_list:
             app_id_to_check_in_db_list.append(app_id_of_the_week_loop)
 
@@ -248,6 +251,9 @@ class UpdateDatabaseFromApiUc:
             ApiCacheRepositoryContract.ID_PARAMETERS
         )
 
+        if api_cache_parameter_entity is None:
+            return True
+
         if(api_cache_parameter_entity.get_api_last_lang()!=self._lang):
             return True
 
@@ -258,6 +264,10 @@ class UpdateDatabaseFromApiUc:
         api_cache_parameter_entity = self._api_cache_repository.get_by_id(
             ApiCacheRepositoryContract.ID_PARAMETERS
         )
+        if api_cache_parameter_entity is None:
+            api_cache_parameter_entity = ApiCacheEntity(
+                ApiCacheRepositoryContract.ID_PARAMETERS, "{}"
+            )
         api_cache_parameter_entity.update_api_last_sync_timestamp(
             self._system_api.get_datetime_current_timestamp(),
             lang

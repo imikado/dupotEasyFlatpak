@@ -34,9 +34,38 @@ gi.require_version("Adw", "1")
 import json
 import os
 import subprocess
+import sys
 import threading
+import weakref
 
 from gi.repository import Gdk, Gio, Gtk, Adw, GLib
+
+# One global provider for the home page (pending badge + carousel card
+# colors), registered once per display and reloaded in place on each home
+# rebuild — adding a new provider per rebuild/per card leaked providers
+# for the whole session (audit point 49).
+_BADGE_CSS = """
+indicatorbin > label.badge,
+indicatorbin label.badge,
+viewswitcherbutton label.badge,
+viewswitcher label.badge {
+    background-color: #8b0000;
+    color: white;
+    border-radius: 9999px;
+}
+"""
+_home_css_provider = Gtk.CssProvider()
+_home_css_provider.load_from_string(_BADGE_CSS)
+_home_css_displays = weakref.WeakSet()
+
+
+def _register_home_css(display):
+    if display is None or display in _home_css_displays:
+        return
+    Gtk.StyleContext.add_provider_for_display(
+        display, _home_css_provider, Gtk.STYLE_PROVIDER_PRIORITY_USER
+    )
+    _home_css_displays.add(display)
 
 
 class MainWindow(Adw.ApplicationWindow):
@@ -102,8 +131,54 @@ class MainWindow(Adw.ApplicationWindow):
         GLib.idle_add(self._loading_label.set_label, text)
 
     def _run_init(self, init_fn):
-        init_fn(self._set_loading_status)
+        try:
+            init_fn(self._set_loading_status)
+        except Exception as e:
+            import traceback
+
+            traceback.print_exc()
+            GLib.idle_add(self._on_init_failed, str(e))
+            return
         GLib.idle_add(self._on_init_done)
+
+    def _on_init_failed(self, message: str):
+        # Without this, any exception in init_fn left the loading spinner
+        # up forever with no feedback (audit point 47).
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
+        box.set_halign(Gtk.Align.CENTER)
+        box.set_valign(Gtk.Align.CENTER)
+        box.set_vexpand(True)
+        box.set_margin_start(24)
+        box.set_margin_end(24)
+
+        heading = Gtk.Label(label=_("Setup failed"))
+        heading.add_css_class("title-1")
+        box.append(heading)
+
+        detail = Gtk.Label(label=message)
+        detail.add_css_class("dim-label")
+        detail.set_wrap(True)
+        detail.set_max_width_chars(60)
+        detail.set_selectable(True)
+        box.append(detail)
+
+        restart_btn = Gtk.Button(label=_("Restart"))
+        restart_btn.add_css_class("pill")
+        restart_btn.set_halign(Gtk.Align.CENTER)
+        restart_btn.connect(
+            "clicked",
+            lambda _btn: os.execv(sys.executable, [sys.executable] + sys.argv),
+        )
+        box.append(restart_btn)
+
+        error_page = Adw.NavigationPage.new(box, _("Error"))
+        stack = self.navigation_view.get_navigation_stack()
+        if stack.get_n_items() > 0:
+            self.navigation_view.pop_to_page(stack.get_item(0))
+            self.navigation_view.replace([error_page])
+        else:
+            self.navigation_view.push(error_page)
+        return GLib.SOURCE_REMOVE
 
     def _on_init_done(self):
         from domain.entity.user_settings_entity import UserSettingsEntity
@@ -214,22 +289,7 @@ class MainWindow(Adw.ApplicationWindow):
             action.connect("activate", callback)
             self.add_action(action)
 
-        pending_badge_css = Gtk.CssProvider()
-        pending_badge_css.load_from_string("""
-            indicatorbin > label.badge,
-            indicatorbin label.badge,
-            viewswitcherbutton label.badge,
-            viewswitcher label.badge {
-                background-color: #8b0000;
-                color: white;
-                border-radius: 9999px;
-            }
-        """)
-        Gtk.StyleContext.add_provider_for_display(
-            self.get_display(),
-            pending_badge_css,
-            Gtk.STYLE_PROVIDER_PRIORITY_USER,
-        )
+        _register_home_css(self.get_display())
 
         appstream_repository = AppstreamRepository()
 
@@ -422,12 +482,12 @@ class MainWindow(Adw.ApplicationWindow):
 
     def _build_carousel(self, app_list: list, appstream_repository) -> Gtk.Widget:
         style_manager = Adw.StyleManager.get_default()
-        display = self.get_display()
 
         carousel = Adw.Carousel()
         carousel.set_hexpand(True)
         carousel.set_allow_scroll_wheel(True)
 
+        card_rules = []
         for app in app_list[:8]:
             color = (
                 app.get_branding_dark()
@@ -436,11 +496,7 @@ class MainWindow(Adw.ApplicationWindow):
             )
             safe_id = app.id.lower().replace(".", "-").replace("_", "-")
             css_class = f"carousel-card-{safe_id}"
-            provider = Gtk.CssProvider()
-            provider.load_from_string(f".{css_class} {{ background-color: {color}; }}")
-            Gtk.StyleContext.add_provider_for_display(
-                display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
-            )
+            card_rules.append(f".{css_class} {{ background-color: {color}; }}")
 
             card = Gtk.Button()
             card.add_css_class("flat")
@@ -487,12 +543,22 @@ class MainWindow(Adw.ApplicationWindow):
             card.set_child(content)
             carousel.append(card)
 
+        # Reload the single global provider in place (badge CSS + this
+        # build's card colors) instead of stacking new providers.
+        _register_home_css(self.get_display())
+        _home_css_provider.load_from_string(_BADGE_CSS + "\n".join(card_rules))
+
         dots = Adw.CarouselIndicatorDots()
         dots.set_carousel(carousel)
         dots.set_margin_top(4)
         dots.set_margin_bottom(4)
 
         def _auto_advance():
+            # Stop the timer once the carousel is detached (home rebuilt
+            # after a sync / language change) — otherwise the closure keeps
+            # the old carousel alive and scrolls a hidden widget forever.
+            if carousel.get_root() is None:
+                return GLib.SOURCE_REMOVE
             n = carousel.get_n_pages()
             if n == 0:
                 return GLib.SOURCE_REMOVE

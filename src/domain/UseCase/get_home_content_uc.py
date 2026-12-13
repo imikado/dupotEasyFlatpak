@@ -67,10 +67,12 @@ class GetHomeContentUC:
 
         # Nothing fetched (offline): leave the timestamp so the next launch retries.
         if has_success:
-            parameters_object = self.get_entity_in_cache().update_home_api_updated_timestamp(
-                self.get_current_timestamp()
-            )
-            self.update_parameters_in_cache(parameters_object)
+            parameters_entity = self.get_entity_in_cache()
+            if parameters_entity is not None:
+                parameters_object = parameters_entity.update_home_api_updated_timestamp(
+                    self.get_current_timestamp()
+                )
+                self.update_parameters_in_cache(parameters_object)
 
     def store_missing_added_apps(self):
 
@@ -132,14 +134,10 @@ class GetHomeContentUC:
 
         return api_cache.get_app_id_list()
 
-    def get_entity_in_cache(self) -> ApiCacheEntity:
-        api_cache = self._api_cache_repository.get_by_id(
+    def get_entity_in_cache(self) -> ApiCacheEntity | None:
+        return self._api_cache_repository.get_by_id(
             ApiCacheRepositoryContract.ID_PARAMETERS
         )
-        if api_cache is None:
-            return object
-
-        return api_cache
 
     def update_app_id_list_in_cache(self, cache_id, app_id_list: list[str]) -> list:
         self._api_cache_repository.update_by_id(cache_id, app_id_list)

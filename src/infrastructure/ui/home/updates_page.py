@@ -327,6 +327,12 @@ class UpdatesPage(Gtk.Box):
     def remove_uninstalled(self):
         def _fetch():
             installed_ids = set(self._flatpak_api.get_installed_app_id_list())
+            # Runtimes are updatable items too — get_installed_app_id_list
+            # only covers --app, so add installed runtimes or they'd be
+            # dropped from the list on every refresh.
+            installed_ids.update(
+                runtime["id"] for runtime in self._flatpak_api.get_installed_runtime_list()
+            )
             GLib.idle_add(self._apply_remove_uninstalled, installed_ids)
 
         threading.Thread(target=_fetch, daemon=True).start()

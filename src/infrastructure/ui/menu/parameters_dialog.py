@@ -1,5 +1,6 @@
 import os
 import sys
+import threading
 from domain.UseCase.update_database_from_api_uc import UpdateDatabaseFromApiUc
 import gi
 from infrastructure.api.flathub_api import FlathubApi
@@ -13,7 +14,7 @@ from infrastructure.api.flatpak_api import FlatpakApi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
-from gi.repository import Gtk, Adw
+from gi.repository import Gtk, Adw, GLib
 
 from domain.entity.user_settings_entity import UserSettingsEntity
 from infrastructure.api.system_api import SystemApi
@@ -176,14 +177,26 @@ class ParametersDialog(Adw.PreferencesDialog):
         self._settings.language = new_language
         self._user_settings_api.save()
 
-        if language_changed:
-            self.detect_language_change()
-
         self._apply_theme()
-        if self._settings.language != self._initial_language:
-            self.close()
-            os.execv(sys.executable, [sys.executable] + sys.argv)
+        if language_changed:
+            # The re-sync is network-bound (seconds to minutes) — run it off
+            # the UI thread and restart only once it's done, otherwise the
+            # execv below would kill it mid-sync.
+            self._save_btn.set_sensitive(False)
+            self.add_toast(Adw.Toast.new(_("Updating application database…")))
+            threading.Thread(target=self._sync_language_change, daemon=True).start()
+            return
         self.close()
+
+    def _sync_language_change(self):
+        try:
+            self.detect_language_change()
+        finally:
+            GLib.idle_add(self._restart)
+
+    def _restart(self):
+        self.close()
+        os.execv(sys.executable, [sys.executable] + sys.argv)
 
     def detect_language_change(self):
         print('reload language')

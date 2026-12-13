@@ -46,16 +46,18 @@ class ApplicationVersionEntity:
             return
 
         content = system_api.read_file(installed_version_path)
-        version_object = json.loads(content)
-
-        if self.FIELD_VERSION in version_object:
+        try:
+            version_object = json.loads(content)
             self._installed_version = version_object[self.FIELD_VERSION]
-        else:
-            raise ValueError(
-                "Missing field " + self.FIELD_VERSION + " in " + installed_version_path
+        except (ValueError, KeyError, TypeError):
+            # Corrupt/truncated installed_version.json (e.g. a crash while
+            # an older version wrote it non-atomically): fall back to
+            # "0.0.0" so is_current_version() is False and the install
+            # path re-creates the file, instead of hanging at startup.
+            print(
+                f"installed version file is invalid, will reinstall: {installed_version_path}"
             )
-
-        pass
+            self._installed_version = "0.0.0"
 
     def get_version(self) -> str:
         return self._installed_version

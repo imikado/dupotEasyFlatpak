@@ -1,4 +1,12 @@
+import re
+
 from domain.entity.export_entity import ExportEntity
+
+# Import files are user-supplied: app_id and scope end up in flatpak argv,
+# so only accept strict reverse-DNS ids (no leading '-', no separators or
+# option-like strings) and the two known scopes.
+_APP_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*(\.[A-Za-z0-9][A-Za-z0-9_-]*)+$")
+_VALID_INSTALLATION_SCOPES = {"user", "system"}
 
 
 class ImportEntity:
@@ -14,11 +22,29 @@ class ImportEntity:
     found_in_catalog: bool
 
     def __init__(self, raw_obj: object):
-        self.app_id = raw_obj[ExportEntity.FIELD_APP_ID]
-        self.installation_scope = raw_obj[ExportEntity.FIELD_INSTALL_SCOPE]
-        self.overrides_filesystem_list = raw_obj.get(
+        app_id = raw_obj[ExportEntity.FIELD_APP_ID]
+        if not isinstance(app_id, str) or len(app_id) > 255 or not _APP_ID_RE.match(app_id):
+            raise ValueError(f"invalid app_id: {app_id!r}")
+
+        installation_scope = raw_obj[ExportEntity.FIELD_INSTALL_SCOPE]
+        if (
+            not isinstance(installation_scope, str)
+            or installation_scope not in _VALID_INSTALLATION_SCOPES
+        ):
+            raise ValueError(f"invalid installation_scope: {installation_scope!r}")
+
+        overrides_filesystem_list = raw_obj.get(
             ExportEntity.FIELD_OVERRIDE_FILESYSTEM, []
         )
+        if not isinstance(overrides_filesystem_list, list) or any(
+            not isinstance(override, str) or override.startswith("-")
+            for override in overrides_filesystem_list
+        ):
+            raise ValueError("invalid override_filesystem_list")
+
+        self.app_id = app_id
+        self.installation_scope = installation_scope
+        self.overrides_filesystem_list = overrides_filesystem_list
         # Set only for apps with no repo of ours (installed from a GitHub/GitLab/Codeberg
         # release) — reinstalled from there instead of a plain repo install.
         self.source_url = raw_obj.get(ExportEntity.FIELD_SOURCE_URL, "")

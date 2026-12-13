@@ -1,3 +1,5 @@
+import os
+
 from domain.conf.path_conf import PathConf
 from domain.entity.local_app_entity import LocalAppEntity
 from infrastructure.api.system_api import SystemApi
@@ -18,12 +20,29 @@ class LocalAppsRepository():
         if not self.get_system_api().file_exists(self.get_source_path()):
             return
 
-        raw_list = self.get_system_api().read_json_file_obj_list(
-            self.get_source_path()
-        )
+        try:
+            raw_list = self.get_system_api().read_json_file_obj_list(
+                self.get_source_path()
+            )
+        except (OSError, ValueError):
+            # Corrupt file (e.g. a crash while an older version wrote it
+            # non-atomically): keep a backup for recovery and start empty
+            # instead of killing every worker that builds this repository.
+            print(f"local app list is invalid, resetting: {self.get_source_path()}")
+            try:
+                os.replace(self.get_source_path(), self.get_source_path() + ".corrupt")
+            except OSError:
+                pass
+            return
+
+        if not isinstance(raw_list, list):
+            return
 
         for raw_loop in raw_list:
-            self._local_app_list.append(LocalAppEntity(raw_loop))
+            try:
+                self._local_app_list.append(LocalAppEntity(raw_loop))
+            except (KeyError, TypeError, AttributeError):
+                continue
 
     def get_source_path(self)->str:
         return self._source_path
