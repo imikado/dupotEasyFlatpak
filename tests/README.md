@@ -50,6 +50,8 @@ python3 -m unittest tests.test_sql_queries -v
 | `test_parameters_dialog.py` | 9 (sync langue hors thread UI) |
 | `test_startup_resilience.py` | 47 (écritures atomiques, loads tolérants, fichiers corrompus), 48 (nettoyage des bundles téléchargés) |
 | `test_arabic_font_check.py` | 55 (méthode de détection du shaping arabe) |
+| `test_glib_callbacks_static.py` | Fuites mémoire (analyse AST) : callbacks `idle_add`/`timeout_add` qui renvoient une valeur vraie (relancés à l'infini), abonnements à la file en lambda ou sans `unsubscribe_*` correspondant |
+| `test_pending_ui_leaks.py` | Fuites mémoire de l'onglet Pending : abonnements libérés à la fermeture, pas d'abonnement par élément, bouton « Clear finished », icônes non suivies avant affichage, actualisation obsolète de l'onglet Installées ignorée |
 
 ### Couverture comportementale (hors points d'audit)
 

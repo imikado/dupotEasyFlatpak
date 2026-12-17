@@ -124,6 +124,43 @@ class QueueCallbackRunsOnceTest(unittest.TestCase):
         self.assertEqual(calls, ["done"])
 
 
+class ServiceItemStatusTest(unittest.TestCase):
+    """Long-lived UI listens to every item through one removable service
+    callback instead of per-item lambdas that pin old widget trees."""
+
+    def test_item_status_reaches_service_subscribers_and_unsubscribes(self):
+        service = InstallQueueService()
+        calls = []
+        cb = lambda item, status: calls.append((item.app_id, status))
+        service.subscribe_item_status(cb)
+        item = service.enqueue("org.test.SvcStatus", "Svc")
+        item.set_status("done")
+        pump_main_loop()
+        self.assertEqual(calls, [("org.test.SvcStatus", "done")])
+
+        service.unsubscribe_item_status(cb)
+        item.set_status("failed")
+        pump_main_loop()
+        self.assertEqual(len(calls), 1)
+
+class ClearFinishedTest(unittest.TestCase):
+    def test_clear_keeps_running_items_only(self):
+        service = InstallQueueService()
+        running = service.enqueue("org.test.Running", "Running")
+        done = service.enqueue("org.test.Done", "Done")
+        failed = service.enqueue("org.test.Failed", "Failed")
+        done.status = "done"
+        failed.status = "failed"
+        try:
+            self.assertGreaterEqual(service.clear_finished(), 2)
+            items = service.get_all()
+            self.assertIn(running, items)
+            self.assertNotIn(done, items)
+            self.assertNotIn(failed, items)
+            self.assertEqual(service.clear_finished(), 0)
+        finally:
+            service._items.remove(running)
+
 
 if __name__ == "__main__":
     unittest.main()

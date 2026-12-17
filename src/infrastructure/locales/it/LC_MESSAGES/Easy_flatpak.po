@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 22:23+0100\n"
+"POT-Creation-Date: 2026-12-17 23:16+0100\n"
 "Language: it\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -44,7 +44,7 @@ msgstr "Seleziona una versione a cui tornare"
 #: src/infrastructure/ui/appstream/local_app_detail_page.py:166
 #: src/infrastructure/ui/appstream/local_app_detail_page.py:348
 #: src/infrastructure/ui/appstream_page.py:491
-#: src/infrastructure/ui/app_window.py:798
+#: src/infrastructure/ui/app_window.py:802
 #: src/infrastructure/ui/bundle_detail_page.py:289
 #: src/infrastructure/ui/home/updates_page.py:256
 #: src/infrastructure/ui/home/updates_page.py:309
@@ -215,8 +215,8 @@ msgstr "Questo repository supporta solo questo ambito"
 
 # --- Status ---
 #: src/infrastructure/ui/appstream/install_progress_dialog.py:13
-#: src/infrastructure/ui/home/pending_list_page.py:69
-#: src/infrastructure/ui/home/pending_list_page.py:307
+#: src/infrastructure/ui/home/pending_list_page.py:78
+#: src/infrastructure/ui/home/pending_list_page.py:327
 msgid "Installing…"
 msgstr "Installazione in corso…"
 
@@ -368,11 +368,11 @@ msgstr "Cronologia versioni"
 
 #: src/infrastructure/ui/app_window.py:154
 msgid "Setup failed"
-msgstr ""
+msgstr "Configurazione non riuscita"
 
 #: src/infrastructure/ui/app_window.py:165
 msgid "Restart"
-msgstr ""
+msgstr "Riavvia"
 
 #: src/infrastructure/ui/app_window.py:214
 msgid "Finishing setup — syncing catalog and icons…"
@@ -390,25 +390,25 @@ msgid "Parameters"
 msgstr "Parametri"
 
 #: src/infrastructure/ui/app_window.py:262
-#: src/infrastructure/ui/app_window.py:625
-#: src/infrastructure/ui/home/installed_page.py:76
+#: src/infrastructure/ui/app_window.py:629
 #: src/infrastructure/ui/home/installed_page.py:79
+#: src/infrastructure/ui/home/installed_page.py:82
 #: src/infrastructure/ui/menu/import_dialog.py:17
 msgid "Import"
 msgstr "Importa"
 
 #: src/infrastructure/ui/app_window.py:263
-#: src/infrastructure/ui/app_window.py:722
-#: src/infrastructure/ui/home/installed_page.py:86
+#: src/infrastructure/ui/app_window.py:726
 #: src/infrastructure/ui/home/installed_page.py:89
+#: src/infrastructure/ui/home/installed_page.py:92
 msgid "Export"
 msgstr "Esporta"
 
 #: src/infrastructure/ui/app_window.py:264
-#: src/infrastructure/ui/app_window.py:607
-#: src/infrastructure/ui/home/installed_page.py:96
+#: src/infrastructure/ui/app_window.py:611
 #: src/infrastructure/ui/home/installed_page.py:99
-#: src/infrastructure/ui/home/installed_page.py:122
+#: src/infrastructure/ui/home/installed_page.py:102
+#: src/infrastructure/ui/home/installed_page.py:125
 msgid "Install local Flatpak"
 msgstr "Installa Flatpak locale"
 
@@ -445,61 +445,61 @@ msgstr "Pacchetti"
 msgid "Updates"
 msgstr "Aggiornamenti"
 
-#: src/infrastructure/ui/app_window.py:388
+#: src/infrastructure/ui/app_window.py:390
 msgid "Pending"
 msgstr "In attesa"
 
-#: src/infrastructure/ui/app_window.py:418
+#: src/infrastructure/ui/app_window.py:420
 #, python-brace-format
 msgid "{name} is installing — track progress in Pending"
 msgstr "{name} è in fase di installazione — segui il progresso in In attesa"
 
-#: src/infrastructure/ui/app_window.py:458
+#: src/infrastructure/ui/app_window.py:462
 msgid "New"
 msgstr "Novità"
 
-#: src/infrastructure/ui/app_window.py:459
+#: src/infrastructure/ui/app_window.py:463
 msgid "Updated"
 msgstr "Aggiornato"
 
 # --- Home sections ---
-#: src/infrastructure/ui/app_window.py:460
+#: src/infrastructure/ui/app_window.py:464
 msgid "Trending"
 msgstr "Tendenze"
 
-#: src/infrastructure/ui/app_window.py:461
+#: src/infrastructure/ui/app_window.py:465
 msgid "Popular"
 msgstr "Popolare"
 
-#: src/infrastructure/ui/app_window.py:609
-#: src/infrastructure/ui/home/installed_page.py:124
+#: src/infrastructure/ui/app_window.py:613
+#: src/infrastructure/ui/home/installed_page.py:127
 msgid "Flatpak files"
 msgstr "File Flatpak"
 
-#: src/infrastructure/ui/app_window.py:644
+#: src/infrastructure/ui/app_window.py:648
 #, python-brace-format
 msgid "Invalid import file: {error}"
 msgstr "File di importazione non valido: {error}"
 
-#: src/infrastructure/ui/app_window.py:649
+#: src/infrastructure/ui/app_window.py:653
 msgid "Nothing to import"
 msgstr "Niente da importare"
 
-#: src/infrastructure/ui/app_window.py:751
+#: src/infrastructure/ui/app_window.py:755
 msgid "Export saved"
 msgstr "Esportazione salvata"
 
-#: src/infrastructure/ui/app_window.py:792
+#: src/infrastructure/ui/app_window.py:796
 msgid "Processes still running"
 msgstr "Processi in corso"
 
-#: src/infrastructure/ui/app_window.py:795
+#: src/infrastructure/ui/app_window.py:799
 msgid ""
 "Some installations are still in progress. Are you sure you want to close?"
 msgstr ""
 "Alcune installazioni sono ancora in corso. Sei sicuro di voler chiudere?"
 
-#: src/infrastructure/ui/app_window.py:799
+#: src/infrastructure/ui/app_window.py:803
 msgid "Close anyway"
 msgstr "Chiudi comunque"
 
@@ -524,8 +524,8 @@ msgid "Already installed"
 msgstr "Già installato"
 
 #: src/infrastructure/ui/bundle_detail_page.py:192
-#: src/infrastructure/ui/home/pending_list_page.py:195
-#: src/infrastructure/ui/home/pending_list_page.py:312
+#: src/infrastructure/ui/home/pending_list_page.py:204
+#: src/infrastructure/ui/home/pending_list_page.py:332
 msgid "Done"
 msgstr "Fatto"
 
@@ -533,53 +533,57 @@ msgstr "Fatto"
 msgid "Search…"
 msgstr "Cerca…"
 
-#: src/infrastructure/ui/home/installed_page.py:50
+#: src/infrastructure/ui/home/installed_page.py:53
 msgid "No installed applications found"
 msgstr "Nessuna applicazione installata trovata"
 
-#: src/infrastructure/ui/home/installed_page.py:105
+#: src/infrastructure/ui/home/installed_page.py:108
 msgid "Install from release"
 msgstr "Installa da release"
 
-#: src/infrastructure/ui/home/installed_page.py:109
+#: src/infrastructure/ui/home/installed_page.py:112
 msgid "Install a Flatpak from a GitHub, GitLab or Codeberg release"
 msgstr "Installa un Flatpak da una release GitHub, GitLab o Codeberg"
 
-#: src/infrastructure/ui/home/installed_page.py:209
+#: src/infrastructure/ui/home/installed_page.py:215
 msgid "Installed from a local .flatpak file"
 msgstr "Installata da un file .flatpak locale"
 
-#: src/infrastructure/ui/home/installed_page.py:219
+#: src/infrastructure/ui/home/installed_page.py:225
 msgid "Extension"
 msgstr "Estensione"
 
-#: src/infrastructure/ui/home/pending_list_page.py:84
-#: src/infrastructure/ui/home/pending_list_page.py:125
+#: src/infrastructure/ui/home/pending_list_page.py:93
+#: src/infrastructure/ui/home/pending_list_page.py:134
 msgid "Show output"
 msgstr "Mostra output"
 
-#: src/infrastructure/ui/home/pending_list_page.py:125
+#: src/infrastructure/ui/home/pending_list_page.py:134
 msgid "Hide output"
 msgstr "Nascondi output"
 
-#: src/infrastructure/ui/home/pending_list_page.py:199
-#: src/infrastructure/ui/home/pending_list_page.py:317
+#: src/infrastructure/ui/home/pending_list_page.py:208
+#: src/infrastructure/ui/home/pending_list_page.py:337
 msgid "Failed"
 msgstr "Fallito"
 
-#: src/infrastructure/ui/home/pending_list_page.py:224
+#: src/infrastructure/ui/home/pending_list_page.py:232
 msgid "No pending installations"
 msgstr "Nessuna installazione in sospeso"
 
-#: src/infrastructure/ui/home/pending_list_page.py:260
+#: src/infrastructure/ui/home/pending_list_page.py:244
+msgid "Clear finished"
+msgstr "Cancella completate"
+
+#: src/infrastructure/ui/home/pending_list_page.py:280
 msgid "External process (update)"
 msgstr "Processo esterno (aggiornamento)"
 
-#: src/infrastructure/ui/home/pending_list_page.py:262
+#: src/infrastructure/ui/home/pending_list_page.py:282
 msgid "External process (install)"
 msgstr "Processo esterno (installazione)"
 
-#: src/infrastructure/ui/home/pending_list_page.py:264
+#: src/infrastructure/ui/home/pending_list_page.py:284
 msgid "External process"
 msgstr "Processo esterno"
 

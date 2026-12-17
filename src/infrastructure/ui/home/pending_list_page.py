@@ -41,15 +41,24 @@ class PendingOutputPage(Adw.NavigationPage):
         self.set_child(self._build())
 
         if item.external_pid is not None:
-            self._start_pulse()
+            if item.status == "installing":
+                self._start_pulse()
         else:
             for line in item.output_lines:
                 self._dispatch_line(line)
             GLib.idle_add(self._scroll_to_end)
             item.subscribe_output(self._on_new_line)
 
-        item.subscribe_status(self._on_status)
-        self.connect("hidden", lambda _: (item.unsubscribe_output(self._on_new_line), self._stop_pulse()))
+        if item.status == "installing":
+            item.subscribe_status(self._on_status)
+        else:
+            self._on_status(item.status)
+        self.connect("hidden", self._on_hidden)
+
+    def _on_hidden(self, _page):
+        self._item.unsubscribe_output(self._on_new_line)
+        self._item.unsubscribe_status(self._on_status)
+        self._stop_pulse()
 
     def _build(self) -> Gtk.Widget:
         toolbar_view = Adw.ToolbarView()
@@ -215,7 +224,6 @@ class PendingPage(Gtk.Box):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self._queue_service = queue_service
         self._push_fn = push_fn
-        self._subscribed_item_ids = set()
 
         self._stack = Gtk.Stack()
         self._stack.set_vexpand(True)
@@ -233,9 +241,20 @@ class PendingPage(Gtk.Box):
         self._list_box.set_margin_end(12)
         self._list_box.set_margin_bottom(12)
 
+        self._clear_btn = Gtk.Button(label=_("Clear finished"))
+        self._clear_btn.add_css_class("flat")
+        self._clear_btn.set_halign(Gtk.Align.END)
+        self._clear_btn.set_margin_top(12)
+        self._clear_btn.set_margin_end(12)
+        self._clear_btn.connect("clicked", lambda _b: self._queue_service.clear_finished())
+
+        list_content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        list_content.append(self._clear_btn)
+        list_content.append(self._list_box)
+
         clamp = Adw.Clamp()
         clamp.set_maximum_size(700)
-        clamp.set_child(self._list_box)
+        clamp.set_child(list_content)
 
         list_scroll = Gtk.ScrolledWindow()
         list_scroll.set_vexpand(True)
@@ -247,6 +266,7 @@ class PendingPage(Gtk.Box):
 
         self._rebuild()
         queue_service.subscribe_changes(self._rebuild)
+        queue_service.subscribe_item_status(self._on_item_status)
         threading.Thread(target=self._detect_external, daemon=True).start()
 
     def _detect_external(self):
@@ -273,6 +293,9 @@ class PendingPage(Gtk.Box):
             time.sleep(2)
         GLib.idle_add(item.set_status, "done")
 
+    def _on_item_status(self, _item, _status):
+        self._rebuild()
+
     def _rebuild(self):
         child = self._list_box.get_first_child()
         while child:
@@ -287,12 +310,9 @@ class PendingPage(Gtk.Box):
             return
 
         self._stack.set_visible_child_name("list")
+        self._clear_btn.set_visible(any(i.status != "installing" for i in items))
 
         for item in items:
-            if id(item) not in self._subscribed_item_ids:
-                self._subscribed_item_ids.add(id(item))
-                item.subscribe_status(lambda _s: self._rebuild())
-
             row = Adw.ActionRow()
             row.set_title(item.app_name)
             pending_icon = IconsShared().get_icon_by_name(IconsShared.ICON_PENDING)

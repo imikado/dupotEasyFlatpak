@@ -110,6 +110,14 @@ class IconsShared:
                 img.set_from_file(png_path)
 
     @classmethod
+    def _track_image(cls, img, icon_name: str) -> None:
+        png_dir = _PNG_DARK_DIR if cls._is_dark_theme() else _PNG_LIGHT_DIR
+        png_path = os.path.join(png_dir, icon_name + ".png")
+        if os.path.isfile(png_path):
+            img.set_from_file(png_path)
+        cls._tracked_images.append((img, icon_name))
+
+    @classmethod
     def _untrack_image(cls, img) -> None:
         cls._tracked_images = [
             (i, n) for i, n in cls._tracked_images if i is not img
@@ -136,7 +144,10 @@ class IconsShared:
         png_path = os.path.join(png_dir, icon_name + ".png")
         if os.path.isfile(png_path):
             img = Gtk.Image.new_from_file(png_path)
-            self._tracked_images.append((img, icon_name))
+            # Track only while realized: an image built but never shown
+            # (hidden tab, rebuilt list) never emits "unrealize", so tracking
+            # it from creation pinned it — and its whole parent tree — forever.
+            img.connect("realize", lambda w, n=icon_name: self._track_image(w, n))
             img.connect("unrealize", lambda w: self._untrack_image(w))
             return img
         self._ensure_theme_registered()

@@ -119,10 +119,11 @@
 
 
 
-    <release date="2026-12-17" version="4.12.1">
+    <release date="2026-12-17" version="4.12.2">
       <description>
         <ul>
           <li>Bug fixes</li>
+          <li>Add button to clear pending history</li>
         </ul>
       </description>
     </release>

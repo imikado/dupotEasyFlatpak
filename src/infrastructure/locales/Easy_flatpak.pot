@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Easy_flatpak\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 22:23+0100\n"
+"POT-Creation-Date: 2026-12-17 23:16+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -54,7 +54,7 @@ msgstr ""
 #: src/infrastructure/ui/appstream/local_app_detail_page.py:166
 #: src/infrastructure/ui/appstream/local_app_detail_page.py:348
 #: src/infrastructure/ui/appstream_page.py:491
-#: src/infrastructure/ui/app_window.py:798
+#: src/infrastructure/ui/app_window.py:802
 #: src/infrastructure/ui/bundle_detail_page.py:289
 #: src/infrastructure/ui/home/updates_page.py:256
 #: src/infrastructure/ui/home/updates_page.py:309
@@ -216,8 +216,8 @@ msgid "This repository only supports this scope"
 msgstr ""
 
 #: src/infrastructure/ui/appstream/install_progress_dialog.py:13
-#: src/infrastructure/ui/home/pending_list_page.py:69
-#: src/infrastructure/ui/home/pending_list_page.py:307
+#: src/infrastructure/ui/home/pending_list_page.py:78
+#: src/infrastructure/ui/home/pending_list_page.py:327
 msgid "Installing…"
 msgstr ""
 
@@ -387,25 +387,25 @@ msgid "Parameters"
 msgstr ""
 
 #: src/infrastructure/ui/app_window.py:262
-#: src/infrastructure/ui/app_window.py:625
-#: src/infrastructure/ui/home/installed_page.py:76
+#: src/infrastructure/ui/app_window.py:629
 #: src/infrastructure/ui/home/installed_page.py:79
+#: src/infrastructure/ui/home/installed_page.py:82
 #: src/infrastructure/ui/menu/import_dialog.py:17
 msgid "Import"
 msgstr ""
 
 #: src/infrastructure/ui/app_window.py:263
-#: src/infrastructure/ui/app_window.py:722
-#: src/infrastructure/ui/home/installed_page.py:86
+#: src/infrastructure/ui/app_window.py:726
 #: src/infrastructure/ui/home/installed_page.py:89
+#: src/infrastructure/ui/home/installed_page.py:92
 msgid "Export"
 msgstr ""
 
 #: src/infrastructure/ui/app_window.py:264
-#: src/infrastructure/ui/app_window.py:607
-#: src/infrastructure/ui/home/installed_page.py:96
+#: src/infrastructure/ui/app_window.py:611
 #: src/infrastructure/ui/home/installed_page.py:99
-#: src/infrastructure/ui/home/installed_page.py:122
+#: src/infrastructure/ui/home/installed_page.py:102
+#: src/infrastructure/ui/home/installed_page.py:125
 msgid "Install local Flatpak"
 msgstr ""
 
@@ -442,59 +442,59 @@ msgstr ""
 msgid "Updates"
 msgstr ""
 
-#: src/infrastructure/ui/app_window.py:388
+#: src/infrastructure/ui/app_window.py:390
 msgid "Pending"
 msgstr ""
 
-#: src/infrastructure/ui/app_window.py:418
+#: src/infrastructure/ui/app_window.py:420
 #, python-brace-format
 msgid "{name} is installing — track progress in Pending"
 msgstr ""
 
-#: src/infrastructure/ui/app_window.py:458
+#: src/infrastructure/ui/app_window.py:462
 msgid "New"
 msgstr ""
 
-#: src/infrastructure/ui/app_window.py:459
+#: src/infrastructure/ui/app_window.py:463
 msgid "Updated"
 msgstr ""
 
-#: src/infrastructure/ui/app_window.py:460
+#: src/infrastructure/ui/app_window.py:464
 msgid "Trending"
 msgstr ""
 
-#: src/infrastructure/ui/app_window.py:461
+#: src/infrastructure/ui/app_window.py:465
 msgid "Popular"
 msgstr ""
 
-#: src/infrastructure/ui/app_window.py:609
-#: src/infrastructure/ui/home/installed_page.py:124
+#: src/infrastructure/ui/app_window.py:613
+#: src/infrastructure/ui/home/installed_page.py:127
 msgid "Flatpak files"
 msgstr ""
 
-#: src/infrastructure/ui/app_window.py:644
+#: src/infrastructure/ui/app_window.py:648
 #, python-brace-format
 msgid "Invalid import file: {error}"
 msgstr ""
 
-#: src/infrastructure/ui/app_window.py:649
+#: src/infrastructure/ui/app_window.py:653
 msgid "Nothing to import"
 msgstr ""
 
-#: src/infrastructure/ui/app_window.py:751
+#: src/infrastructure/ui/app_window.py:755
 msgid "Export saved"
 msgstr ""
 
-#: src/infrastructure/ui/app_window.py:792
+#: src/infrastructure/ui/app_window.py:796
 msgid "Processes still running"
 msgstr ""
 
-#: src/infrastructure/ui/app_window.py:795
+#: src/infrastructure/ui/app_window.py:799
 msgid ""
 "Some installations are still in progress. Are you sure you want to close?"
 msgstr ""
 
-#: src/infrastructure/ui/app_window.py:799
+#: src/infrastructure/ui/app_window.py:803
 msgid "Close anyway"
 msgstr ""
 
@@ -519,8 +519,8 @@ msgid "Already installed"
 msgstr ""
 
 #: src/infrastructure/ui/bundle_detail_page.py:192
-#: src/infrastructure/ui/home/pending_list_page.py:195
-#: src/infrastructure/ui/home/pending_list_page.py:312
+#: src/infrastructure/ui/home/pending_list_page.py:204
+#: src/infrastructure/ui/home/pending_list_page.py:332
 msgid "Done"
 msgstr ""
 
@@ -528,53 +528,57 @@ msgstr ""
 msgid "Search…"
 msgstr ""
 
-#: src/infrastructure/ui/home/installed_page.py:50
+#: src/infrastructure/ui/home/installed_page.py:53
 msgid "No installed applications found"
 msgstr ""
 
-#: src/infrastructure/ui/home/installed_page.py:105
+#: src/infrastructure/ui/home/installed_page.py:108
 msgid "Install from release"
 msgstr ""
 
-#: src/infrastructure/ui/home/installed_page.py:109
+#: src/infrastructure/ui/home/installed_page.py:112
 msgid "Install a Flatpak from a GitHub, GitLab or Codeberg release"
 msgstr ""
 
-#: src/infrastructure/ui/home/installed_page.py:209
+#: src/infrastructure/ui/home/installed_page.py:215
 msgid "Installed from a local .flatpak file"
 msgstr ""
 
-#: src/infrastructure/ui/home/installed_page.py:219
+#: src/infrastructure/ui/home/installed_page.py:225
 msgid "Extension"
 msgstr ""
 
-#: src/infrastructure/ui/home/pending_list_page.py:84
-#: src/infrastructure/ui/home/pending_list_page.py:125
+#: src/infrastructure/ui/home/pending_list_page.py:93
+#: src/infrastructure/ui/home/pending_list_page.py:134
 msgid "Show output"
 msgstr ""
 
-#: src/infrastructure/ui/home/pending_list_page.py:125
+#: src/infrastructure/ui/home/pending_list_page.py:134
 msgid "Hide output"
 msgstr ""
 
-#: src/infrastructure/ui/home/pending_list_page.py:199
-#: src/infrastructure/ui/home/pending_list_page.py:317
+#: src/infrastructure/ui/home/pending_list_page.py:208
+#: src/infrastructure/ui/home/pending_list_page.py:337
 msgid "Failed"
 msgstr ""
 
-#: src/infrastructure/ui/home/pending_list_page.py:224
+#: src/infrastructure/ui/home/pending_list_page.py:232
 msgid "No pending installations"
 msgstr ""
 
-#: src/infrastructure/ui/home/pending_list_page.py:260
+#: src/infrastructure/ui/home/pending_list_page.py:244
+msgid "Clear finished"
+msgstr ""
+
+#: src/infrastructure/ui/home/pending_list_page.py:280
 msgid "External process (update)"
 msgstr ""
 
-#: src/infrastructure/ui/home/pending_list_page.py:262
+#: src/infrastructure/ui/home/pending_list_page.py:282
 msgid "External process (install)"
 msgstr ""
 
-#: src/infrastructure/ui/home/pending_list_page.py:264
+#: src/infrastructure/ui/home/pending_list_page.py:284
 msgid "External process"
 msgstr ""
 

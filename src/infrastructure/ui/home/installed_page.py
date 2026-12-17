@@ -34,6 +34,9 @@ class InstalledPage(Gtk.Box):
         self._push_fn = push_fn
         self._flatpak_api = FlatpakApi()
         self._on_open_flatpak = on_open_flatpak
+        # Bumped on every refresh: a slower earlier load must not append
+        # its cards on top of a newer one (two installs finishing together).
+        self._generation = 0
 
         self.append(self._build_toolbar(on_import, on_export))
 
@@ -61,7 +64,7 @@ class InstalledPage(Gtk.Box):
         self.append(self._stack)
         self._stack.set_visible_child_name("loading")
 
-        threading.Thread(target=self._load, daemon=True).start()
+        threading.Thread(target=self._load, args=(self._generation,), daemon=True).start()
 
     def _build_toolbar(self, on_import, on_export) -> Gtk.Box:
         toolbar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
@@ -139,9 +142,10 @@ class InstalledPage(Gtk.Box):
     def refresh(self):
         self._grid.clear()
         self._stack.set_visible_child_name("loading")
-        threading.Thread(target=self._load, daemon=True).start()
+        self._generation += 1
+        threading.Thread(target=self._load, args=(self._generation,), daemon=True).start()
 
-    def _load(self):
+    def _load(self, generation: int):
         ids = self._flatpak_api.get_installed_app_id_list()
         # Runtimes are only listed when they're an installed app's extension
         # (plugins named "<app_id>.<…>", e.g. org.openrgb.OpenRGB.Plugin.Effects)
@@ -159,9 +163,11 @@ class InstalledPage(Gtk.Box):
             )
         }
         ids += list(self._runtime_info_by_id)
-        GLib.idle_add(self._apply, ids)
+        GLib.idle_add(self._apply, ids, generation)
 
-    def _apply(self, ids: list):
+    def _apply(self, ids: list, generation: int):
+        if generation != self._generation:
+            return GLib.SOURCE_REMOVE
         if not ids:
             self._stack.set_visible_child_name("empty")
             return

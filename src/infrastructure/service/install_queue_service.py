@@ -26,6 +26,9 @@ class InstallQueueItem:
     external_pid: int | None = None
     external_action: str = ""
     show_output_default: bool = False
+    # Set once the "is installing" toast was shown — any later queue change
+    # (another enqueue, a clear) must not announce this item again.
+    announced: bool = False
     output_lines: List[str] = field(default_factory=list)
     _output_callbacks: List[Callable] = field(default_factory=list)
     _status_callbacks: List[Callable] = field(default_factory=list)
@@ -55,6 +58,7 @@ class InstallQueueItem:
         self.status = status
         for cb in list(self._status_callbacks):
             _dispatch(cb, status)
+        InstallQueueService()._notify_item_status(self, status)
 
 
 class InstallQueueService:
@@ -68,6 +72,7 @@ class InstallQueueService:
                     instance = super().__new__(cls)
                     instance._items = []
                     instance._change_callbacks = []
+                    instance._item_status_callbacks = []
                     cls._instance = instance
         return cls._instance
 
@@ -95,6 +100,20 @@ class InstallQueueService:
         for cb in list(self._change_callbacks):
             _dispatch(cb)
 
+    def _notify_item_status(self, item: InstallQueueItem, status: str):
+        for cb in list(self._item_status_callbacks):
+            _dispatch(cb, item, status)
+
+    def clear_finished(self) -> int:
+        """Drop done/failed items (and their logs). Returns how many."""
+        with self._instance_lock:
+            kept = [i for i in self._items if i.status == "installing"]
+            removed = len(self._items) - len(kept)
+            self._items = kept
+        if removed:
+            self._notify_changed()
+        return removed
+
     def get_all(self) -> List[InstallQueueItem]:
         return list(self._items)
 
@@ -104,3 +123,13 @@ class InstallQueueService:
     def unsubscribe_changes(self, cb: Callable):
         if cb in self._change_callbacks:
             self._change_callbacks.remove(cb)
+
+    # Prefer this to item.subscribe_status for long-lived UI: one listener
+    # for every item, removable in one call — per-item lambdas can't be
+    # unsubscribed and pin the widgets they close over forever.
+    def subscribe_item_status(self, cb: Callable):
+        self._item_status_callbacks.append(cb)
+
+    def unsubscribe_item_status(self, cb: Callable):
+        if cb in self._item_status_callbacks:
+            self._item_status_callbacks.remove(cb)

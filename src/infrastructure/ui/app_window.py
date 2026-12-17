@@ -378,6 +378,8 @@ class MainWindow(Adw.ApplicationWindow):
         # previous build's queue listeners or each enqueue fires N toasts.
         for cb in getattr(self, "_queue_change_cbs", []):
             queue_service.unsubscribe_changes(cb)
+        for cb in getattr(self, "_queue_status_cbs", []):
+            queue_service.unsubscribe_item_status(cb)
         pending_page = PendingPage(
             queue_service,
             lambda p: self.navigation_view.push(p),
@@ -396,7 +398,8 @@ class MainWindow(Adw.ApplicationWindow):
             )
             pending_stack_page.set_badge_number(count)
 
-        def _on_queue_item_status(status):
+        def _on_queue_item_status(_item, status):
+            _update_pending_badge()
             # An install/downgrade/etc. just finished — if it changed
             # anything about the installed list (e.g. the version pin
             # icon after a downgrade) and we're looking at that tab
@@ -410,10 +413,9 @@ class MainWindow(Adw.ApplicationWindow):
         def _on_queue_changed():
             items = queue_service.get_all()
             pending_stack_page.set_visible(bool(items))
-            if items:
-                item = items[-1]
-                item.subscribe_status(lambda _s: _update_pending_badge())
-                item.subscribe_status(_on_queue_item_status)
+            item = items[-1] if items else None
+            if item is not None and not item.announced and item.status == "installing":
+                item.announced = True
                 toast = Adw.Toast.new(
                     _("{name} is installing — track progress in Pending").format(
                         name=item.app_name
@@ -424,7 +426,9 @@ class MainWindow(Adw.ApplicationWindow):
             _update_pending_badge()
 
         queue_service.subscribe_changes(_on_queue_changed)
+        queue_service.subscribe_item_status(_on_queue_item_status)
         self._queue_change_cbs = [_on_queue_changed, pending_page._rebuild]
+        self._queue_status_cbs = [_on_queue_item_status, pending_page._on_item_status]
 
         search_button.connect(
             "clicked", self._on_search_button_clicked, appstream_repository
