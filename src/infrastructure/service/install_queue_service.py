@@ -5,6 +5,18 @@ from typing import Callable, List
 from gi.repository import GLib
 
 
+def _dispatch(cb: Callable, *args):
+    # One-shot on the UI thread whatever the subscriber returns: a truthy
+    # return (e.g. a lambda returning GLib.idle_add's source id) would make
+    # GLib re-run the idle source forever.
+    GLib.idle_add(_invoke_once, cb, *args)
+
+
+def _invoke_once(cb: Callable, *args):
+    cb(*args)
+    return GLib.SOURCE_REMOVE
+
+
 @dataclass
 class InstallQueueItem:
     app_id: str
@@ -37,12 +49,12 @@ class InstallQueueItem:
         # Subscribers touch GTK widgets — always notify on the UI thread,
         # whoever calls us (workers stream output from their own thread).
         for cb in list(self._output_callbacks):
-            GLib.idle_add(cb, line)
+            _dispatch(cb, line)
 
     def set_status(self, status: str):
         self.status = status
         for cb in list(self._status_callbacks):
-            GLib.idle_add(cb, status)
+            _dispatch(cb, status)
 
 
 class InstallQueueService:
@@ -81,7 +93,7 @@ class InstallQueueService:
         # Subscribers rebuild widgets / show toasts — marshal to the UI
         # thread: enqueue callers include background detection threads.
         for cb in list(self._change_callbacks):
-            GLib.idle_add(cb)
+            _dispatch(cb)
 
     def get_all(self) -> List[InstallQueueItem]:
         return list(self._items)

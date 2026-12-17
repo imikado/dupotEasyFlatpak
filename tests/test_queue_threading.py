@@ -103,5 +103,27 @@ class EnqueueExternalRaceTest(unittest.TestCase):
                 self.service._items.remove(item)
 
 
+class QueueCallbackRunsOnceTest(unittest.TestCase):
+    """A subscriber returning a truthy value (e.g. a lambda wrapping
+    GLib.idle_add, which returns a source id) must not be re-run forever
+    by GLib — that loop rebuilt the Pending list endlessly and ate GBs."""
+
+    def test_truthy_status_callback_runs_once(self):
+        item = InstallQueueService().enqueue("org.test.QueueOnce", "Once")
+        calls = []
+
+        def cb(status):
+            calls.append(status)
+            return 42
+
+        item.subscribe_status(cb)
+        self.addCleanup(item.unsubscribe_status, cb)
+        item.set_status("done")
+        for _ in range(5):
+            pump_main_loop()
+        self.assertEqual(calls, ["done"])
+
+
+
 if __name__ == "__main__":
     unittest.main()

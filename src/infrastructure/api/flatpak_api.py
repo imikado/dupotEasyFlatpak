@@ -629,25 +629,28 @@ class FlatpakApi(FlatpakApiContract):
         Each entry: {"pid": int, "app_id": str, "action": "install"|"update"}
         """
         if self.is_running_flatpak():
-            cmd = ["flatpak-spawn", "--host", "ps", "-eo", "pid,args"]
+            cmd = ["flatpak-spawn", "--host", "ps", "-eo", "pid,ppid,args"]
         else:
-            cmd = ["ps", "-eo", "pid,args"]
+            cmd = ["ps", "-eo", "pid,ppid,args"]
 
         result = subprocess.run(cmd, capture_output=True, text=True)
         own_pid = os.getpid()
         found = []
 
         for line in result.stdout.splitlines()[1:]:
-            parts = line.strip().split(None, 1)
-            if len(parts) < 2:
+            parts = line.strip().split(None, 2)
+            if len(parts) < 3:
                 continue
             try:
                 pid = int(parts[0])
+                ppid = int(parts[1])
             except ValueError:
                 continue
-            if pid == own_pid:
+            # Our own children (e.g. the startup `update --appstream`) are
+            # not external work.
+            if own_pid in (pid, ppid):
                 continue
-            args = parts[1].split()
+            args = parts[2].split()
             flatpak_idx = next(
                 (
                     i
@@ -660,7 +663,7 @@ class FlatpakApi(FlatpakApiContract):
                 continue
             sub = args[flatpak_idx + 1 :]
             action = next((a for a in sub if a in ("install", "update")), None)
-            if not action:
+            if not action or "--appstream" in sub:
                 continue
             action_idx = sub.index(action)
             app_id = next(

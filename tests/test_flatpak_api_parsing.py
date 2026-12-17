@@ -100,11 +100,11 @@ class RunningProcessesTest(unittest.TestCase):
 
     def test_install_and_update_detected(self):
         ps = (
-            "  PID COMMAND\n"
-            " 1000 /usr/bin/flatpak install --user flathub org.gimp.GIMP -y\n"
-            " 1001 flatpak update -y\n"
-            " 1002 /usr/bin/python3 main.py\n"
-            " 1003 flatpak run org.gimp.GIMP\n"
+            "  PID  PPID COMMAND\n"
+            " 1000     1 /usr/bin/flatpak install --user flathub org.gimp.GIMP -y\n"
+            " 1001     1 flatpak update -y\n"
+            " 1002     1 /usr/bin/python3 main.py\n"
+            " 1003     1 flatpak run org.gimp.GIMP\n"
         )
         found, _run = self._detect(ps)
         by_pid = {p["pid"]: p for p in found}
@@ -114,12 +114,22 @@ class RunningProcessesTest(unittest.TestCase):
         self.assertEqual(by_pid[1001]["action"], "update")
 
     def test_own_pid_excluded(self):
-        ps = f"  PID COMMAND\n{os.getpid()} flatpak install flathub org.test.App -y\n"
+        ps = f"  PID PPID COMMAND\n{os.getpid()} 1 flatpak install flathub org.test.App -y\n"
+        found, _run = self._detect(ps)
+        self.assertEqual(found, [])
+
+    def test_own_children_excluded(self):
+        ps = f"  PID PPID COMMAND\n 77 {os.getpid()} flatpak update -y\n"
+        found, _run = self._detect(ps)
+        self.assertEqual(found, [])
+
+    def test_appstream_refresh_excluded(self):
+        ps = "  PID PPID COMMAND\n 78 1 flatpak update --appstream\n"
         found, _run = self._detect(ps)
         self.assertEqual(found, [])
 
     def test_flatpak_mode_uses_host_ps(self):
-        ps = "  PID COMMAND\n 42 flatpak install flathub org.test.App -y\n"
+        ps = "  PID PPID COMMAND\n 42 1 flatpak install flathub org.test.App -y\n"
         _found, run = self._detect(ps, running_flatpak=True)
         cmd = run.call_args[0][0]
         self.assertEqual(cmd[:3], ["flatpak-spawn", "--host", "ps"])

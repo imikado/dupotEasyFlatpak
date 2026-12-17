@@ -48,7 +48,7 @@ class PendingOutputPage(Adw.NavigationPage):
             GLib.idle_add(self._scroll_to_end)
             item.subscribe_output(self._on_new_line)
 
-        item.subscribe_status(lambda s: GLib.idle_add(self._on_status, s))
+        item.subscribe_status(self._on_status)
         self.connect("hidden", lambda _: (item.unsubscribe_output(self._on_new_line), self._stop_pulse()))
 
     def _build(self) -> Gtk.Widget:
@@ -206,7 +206,7 @@ class PendingOutputPage(Adw.NavigationPage):
         return GLib.SOURCE_REMOVE
 
     def _on_new_line(self, line: str):
-        GLib.idle_add(self._dispatch_line, line)
+        self._dispatch_line(line)
 
 
 class PendingPage(Gtk.Box):
@@ -291,7 +291,7 @@ class PendingPage(Gtk.Box):
         for item in items:
             if id(item) not in self._subscribed_item_ids:
                 self._subscribed_item_ids.add(id(item))
-                item.subscribe_status(lambda _s: GLib.idle_add(self._rebuild))
+                item.subscribe_status(lambda _s: self._rebuild())
 
             row = Adw.ActionRow()
             row.set_title(item.app_name)

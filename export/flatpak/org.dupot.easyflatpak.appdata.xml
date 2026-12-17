@@ -118,6 +118,16 @@
   <releases>
 
 
+
+    <release date="2026-12-17" version="4.12.1">
+      <description>
+        <ul>
+          <li>Bug fixes</li>
+        </ul>
+      </description>
+    </release>
+
+
     <release date="2026-12-12" version="4.12.0">
       <description>
         <ul>
