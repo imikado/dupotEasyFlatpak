@@ -30,7 +30,7 @@ class FlatpakApi(FlatpakApiContract):
 
     def _cmd(self, *args) -> list:
         prefix = (
-            ["flatpak-spawn", "--host", "--directory=/"]
+            ["flatpak-spawn", "--host", "--watch-bus", "--directory=/"]
             if self.is_running_flatpak()
             else []
         )
@@ -48,7 +48,7 @@ class FlatpakApi(FlatpakApiContract):
         # match the host's /etc/shells, so pkexec refuses to run at all.
         # Unset it and pkexec falls back to the target user's own shell.
         prefix = (
-            ["flatpak-spawn", "--host", "--directory=/"]
+            ["flatpak-spawn", "--host", "--watch-bus", "--directory=/"]
             if self.is_running_flatpak()
             else []
         )

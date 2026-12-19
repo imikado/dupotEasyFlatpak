@@ -20,11 +20,15 @@
   <summary>Manage your flatpaks with a simple GUI.</summary>
   <summary xml:lang="fr">Gérer facilement vos flatpak</summary>
   <description>
-    <p>It will help you install Flatpak apps in a user-friendly way. We have recipes for some of them to install them even better. </p>
-    <p>For example, for Steam, it asks the user to choose a folder where they store their games before installation.</p>
-    <p>And you can setup this games path in the settings page for all applications which need it (steam,lutris, heroic games launcher, bottles)</p>
+    <p>It will help you install Flatpak apps in a user-friendly way. We have recipes for some of
+      them to install them even better. </p>
+    <p>For example, for Steam, it asks the user to choose a folder where they store their games
+      before installation.</p>
+    <p>And you can setup this games path in the settings page for all applications which need it
+      (steam,lutris, heroic games launcher, bottles)</p>
     <p>Bundles are available to install multiple applications in same time</p>
-    <p>You can install your local .flatpak files stored in Downloads directory (application is not allowed to access your other directories)</p>
+    <p>You can install your local .flatpak files stored in Downloads directory (application is not
+      allowed to access your other directories)</p>
     <p>You can downgrade an application version</p>
     <p>You can click on install button directly on grid list to install directly</p>
     <p>You can install many applications in parallel</p>
@@ -97,12 +101,10 @@
     </screenshot>
 
 
-
     <screenshot>
       <image>https://raw.githubusercontent.com/imikado/dupotEasyFlatpak/43fe3ae905c627165c9e170b9fbd5d32270c8547/export/screenshots/Screenshot_import_export.png</image>
       <caption>Application import/export application installed</caption>
     </screenshot>
-
 
 
     <screenshot>
@@ -114,9 +116,18 @@
   <url type="homepage">https://www.dupot.org/desktop.html</url>
   <url type="vcs-browser">https://github.com/imikado/dupotEasyFlatpak/</url>
   <update_contact>imikado@gmail.com</update_contact>
-  <content_rating type="oars-1.1"/>
+  <content_rating type="oars-1.1" />
   <releases>
 
+
+    <release date="2026-12-19" version="4.12.3">
+      <description>
+        <ul>
+          <li>Bug fixes</li>
+          <li>Update application database</li>
+        </ul>
+      </description>
+    </release>
 
 
     <release date="2026-12-17" version="4.12.2">
@@ -132,7 +143,8 @@
     <release date="2026-12-12" version="4.12.0">
       <description>
         <ul>
-          <li>Detect and install updates for applications installed from GitHub, GitLab and Codeberg releases</li>
+          <li>Detect and install updates for applications installed from GitHub, GitLab and Codeberg
+            releases</li>
           <li>Bug fixes</li>
           <li>Update applications database</li>
           <li>Improvements</li>
@@ -169,7 +181,6 @@
         </ul>
       </description>
     </release>
-
 
 
     <release date="2026-10-18" version="4.8.1">
@@ -229,10 +240,12 @@
     <release date="2026-08-15" version="4.4.10">
       <description>
         <ul>
-          <li>Add language management for applications summary and description (if available from author)</li>
+          <li>Add language management for applications summary and description (if available from
+            author)</li>
         </ul>
         <ul>
-          <li>Add "pin feature" : when you downgrade an applicaiton to a specific version, we store this information and uncheck application in update page</li>
+          <li>Add "pin feature" : when you downgrade an applicaiton to a specific version, we store
+            this information and uncheck application in update page</li>
         </ul>
         <ul>
           <li>Add new german language</li>
@@ -289,7 +302,6 @@
     </release>
 
 
-
     <release date="2026-05-17" version="4.2.6">
       <description>
         <ul>
@@ -328,7 +340,6 @@
         </ul>
       </description>
     </release>
-
 
 
     <release date="2026-04-03" version="4.1.8">
@@ -372,8 +383,6 @@
         </ul>
       </description>
     </release>
-
-
 
 
     <release date="2026-03-31" version="4.0.19">
@@ -502,7 +511,6 @@
     </release>
 
 
-
     <release date="2025-10-30" version="3.25.0">
       <description>
         <ul>
@@ -533,8 +541,10 @@
     <release date="2025-10-08" version="3.23.4">
       <description>
         <ul>
-          <li>Bundle bugfix: if the application in the bundle is already installed it will be disabled in list</li>
-          <li>Export bugfix: avoid issue when export application with permission overrided but not with easyflatpak's recipes</li>
+          <li>Bundle bugfix: if the application in the bundle is already installed it will be
+            disabled in list</li>
+          <li>Export bugfix: avoid issue when export application with permission overrided but not
+            with easyflatpak's recipes</li>
         </ul>
       </description>
     </release>
@@ -658,7 +668,8 @@
     <release date="2025-05-31" version="3.15.0">
       <description>
         <ul>
-          <li>Re-organize directory used by the application, now store in .config/Easyflatpak, .cache/Easyflatpak, .log/Easyflatpak</li>
+          <li>Re-organize directory used by the application, now store in .config/Easyflatpak,
+            .cache/Easyflatpak, .log/Easyflatpak</li>
           <li>Update from flathub api</li>
         </ul>
       </description>
@@ -682,7 +693,6 @@
         </ul>
       </description>
     </release>
-
 
 
     <release date="2025-05-15" version="3.12.8">
