@@ -1,5 +1,4 @@
 import re
-import subprocess
 import threading
 import urllib.request
 import weakref
@@ -50,6 +49,7 @@ from infrastructure.service.recipe_apply_service import (
     apply_recipe_permission_list,
 )
 from infrastructure.service.install_queue_service import InstallQueueService
+from infrastructure.service.streamed_command_service import run_streamed
 from infrastructure.ui.shared.icons_shared import IconsShared
 from infrastructure.ui.appstream.downgrade_dialog import DowngradeDialog
 from infrastructure.ui.appstream.install_dialog import InstallDialog
@@ -66,6 +66,29 @@ def _webp_to_png(data: bytes) -> bytes:
     if not ok:
         raise RuntimeError("GdkPixbuf failed to encode PNG")
     return bytes(png_bytes)
+
+
+_SCREENSHOT_TIMEOUT = 15
+
+
+def _fetch_screenshot_png(url: str) -> bytes:
+    with urllib.request.urlopen(url, timeout=_SCREENSHOT_TIMEOUT) as response:
+        data = response.read()
+    return _webp_to_png(data)
+
+
+class _LatestRequest:
+    """Token guard: only the most recently issued request is current."""
+
+    def __init__(self):
+        self._current = 0
+
+    def next(self) -> int:
+        self._current += 1
+        return self._current
+
+    def is_current(self, token: int) -> bool:
+        return token == self._current
 
 
 class AppstreamPage(Adw.NavigationPage):
@@ -535,46 +558,45 @@ class AppstreamPage(Adw.NavigationPage):
             queue_item = InstallQueueService().enqueue(app_id, app_name)
             GLib.idle_add(self._navigate_home)
 
-            def _stream(cmd):
-                process = subprocess.Popen(
-                    cmd,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.STDOUT,
-                    text=True,
-                )
-                for line in process.stdout:
-                    GLib.idle_add(queue_item.append_output, line)
-                process.wait()
-
             def run_install():
-                flatpak_api = FlatpakApi()
-                fallback_scope = "--user" if user_scope else "--system"
-                scope = FlatpakRepoRepository().get_scope_flag(selected_repo_id, fallback_scope)
-                flags = [scope]
-                _stream(flatpak_api.get_install_call(app_id, selected_repo_id, *flags))
-                dependencies_ok = apply_recipe_permission_list(
-                    app_id,
-                    active_permission_list,
-                    scope,
-                    lambda line: GLib.idle_add(queue_item.append_output, line),
-                    flatpak_api,
-                )
-                result = flatpak_api.get_info_by_id(app_id)
-                final_status = (
-                    "done" if result.returncode == 0 and dependencies_ok else "failed"
-                )
-                GLib.idle_add(queue_item.set_status, final_status)
-                GLib.idle_add(
-                    self._apply_install_state,
-                    btn,
-                    recipe_btn,
-                    downgrade_btn,
-                    run_btn,
-                    pin_icon,
-                    app_id,
-                    result.returncode == 0,
-                    has_recipe,
-                )
+                installed = False
+                final_status = "failed"
+                try:
+                    flatpak_api = FlatpakApi()
+                    fallback_scope = "--user" if user_scope else "--system"
+                    scope = FlatpakRepoRepository().get_scope_flag(selected_repo_id, fallback_scope)
+                    flags = [scope]
+                    run_streamed(
+                        flatpak_api.get_install_call(app_id, selected_repo_id, *flags),
+                        queue_item,
+                        finalize=False,
+                    )
+                    dependencies_ok = apply_recipe_permission_list(
+                        app_id,
+                        active_permission_list,
+                        scope,
+                        lambda line: GLib.idle_add(queue_item.append_output, line),
+                        flatpak_api,
+                    )
+                    result = flatpak_api.get_info_by_id(app_id)
+                    installed = result.returncode == 0
+                    if installed and dependencies_ok:
+                        final_status = "done"
+                except Exception as e:
+                    GLib.idle_add(queue_item.append_output, f"Error: {e}\n")
+                finally:
+                    GLib.idle_add(queue_item.set_status, final_status)
+                    GLib.idle_add(
+                        self._apply_install_state,
+                        btn,
+                        recipe_btn,
+                        downgrade_btn,
+                        run_btn,
+                        pin_icon,
+                        app_id,
+                        installed,
+                        has_recipe,
+                    )
 
             threading.Thread(target=run_install, daemon=True).start()
 
@@ -628,20 +650,10 @@ class AppstreamPage(Adw.NavigationPage):
                 GLib.idle_add(self._navigate_home)
 
                 def run():
-                    process = subprocess.Popen(
+                    run_streamed(
                         FlatpakApi().get_downgrade_call(app_id, commit, *flags),
-                        stdout=subprocess.PIPE,
-                        stderr=subprocess.STDOUT,
-                        text=True,
+                        queue_item,
                     )
-                    for line in process.stdout:
-                        GLib.idle_add(queue_item.append_output, line)
-                    process.wait()
-                    if process.returncode == 0:
-                        final_status = "done"
-                    else:
-                        final_status="failed"
-                    GLib.idle_add(queue_item.set_status, final_status)
 
                 threading.Thread(target=run, daemon=True).start()
 
@@ -719,12 +731,12 @@ class AppstreamPage(Adw.NavigationPage):
     def _load_image_async(self, picture: Gtk.Picture, url: str):
         def fetch():
             try:
-                data = urllib.request.urlopen(url).read()
-                png_bytes = _webp_to_png(data)
+                png_bytes = _fetch_screenshot_png(url)
 
                 def apply():
                     texture = Gdk.Texture.new_from_bytes(GLib.Bytes.new(png_bytes))
                     picture.set_paintable(texture)
+                    return GLib.SOURCE_REMOVE
 
                 GLib.idle_add(apply)
             except Exception as e:
@@ -817,26 +829,37 @@ class AppstreamPage(Adw.NavigationPage):
 
         viewer_overlay.add_overlay(content_box)
 
+        latest = _LatestRequest()
+
         def load_image(url):
             spinner.set_visible(True)
             spinner.set_spinning(True)
             picture.set_paintable(None)
+            token = latest.next()
 
             def fetch():
                 try:
-                    data = urllib.request.urlopen(url).read()
-                    png_bytes = _webp_to_png(data)
+                    png_bytes = _fetch_screenshot_png(url)
 
                     def apply():
+                        if not latest.is_current(token):
+                            return GLib.SOURCE_REMOVE
                         texture = Gdk.Texture.new_from_bytes(GLib.Bytes.new(png_bytes))
                         picture.set_paintable(texture)
                         spinner.set_spinning(False)
                         spinner.set_visible(False)
+                        return GLib.SOURCE_REMOVE
 
                     GLib.idle_add(apply)
                 except Exception:
-                    GLib.idle_add(spinner.set_spinning, False)
-                    GLib.idle_add(spinner.set_visible, False)
+
+                    def hide_spinner():
+                        if latest.is_current(token):
+                            spinner.set_spinning(False)
+                            spinner.set_visible(False)
+                        return GLib.SOURCE_REMOVE
+
+                    GLib.idle_add(hide_spinner)
 
             threading.Thread(target=fetch, daemon=True).start()
 

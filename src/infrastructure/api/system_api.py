@@ -17,7 +17,8 @@ class SystemApi(SystemApiContract):
     _password: str
 
     def read_file(self, path: str):
-        return open(path, "r").read()
+        with open(path, "r") as f:
+            return f.read()
 
     def write_file(self, path: str, content: str):
         self._write_atomic(path, content)

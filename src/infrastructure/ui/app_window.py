@@ -13,6 +13,7 @@ from infrastructure.ui.home.bundle_page import BundlePage
 from infrastructure.ui.home.category_page import CategoryPage
 from infrastructure.service.forge_install_service import install_latest_forge_flatpak
 from infrastructure.service.install_queue_service import InstallQueueService
+from infrastructure.service.streamed_command_service import run_streamed
 from infrastructure.service.screenshot_service import ScreenshotService, is_screenshot_mode
 from infrastructure.ui.home.installed_page import InstalledPage
 from infrastructure.ui.home.pending_list_page import PendingPage
@@ -33,7 +34,6 @@ gi.require_version("Adw", "1")
 
 import json
 import os
-import subprocess
 import sys
 import threading
 import weakref
@@ -695,18 +695,7 @@ class MainWindow(Adw.ApplicationWindow):
         app_name = getattr(import_loop, "name", None) or import_loop.app_id
         queue_item = InstallQueueService().enqueue(import_loop.app_id, app_name)
 
-        process = subprocess.Popen(
-            process_call.get_arg_list(),
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-        )
-        for line in process.stdout:
-            GLib.idle_add(queue_item.append_output, line)
-        process.wait()
-        GLib.idle_add(
-            queue_item.set_status, "done" if process.returncode == 0 else "failed"
-        )
+        run_streamed(process_call.get_arg_list(), queue_item)
 
     def _run_forge_import(self, import_loop):
         app_name = getattr(import_loop, "name", None) or import_loop.app_id
@@ -787,7 +776,9 @@ class MainWindow(Adw.ApplicationWindow):
 
     def _on_close_request(self, _window):
         pending = [
-            i for i in InstallQueueService().get_all() if i.status == "installing"
+            i
+            for i in InstallQueueService().get_all()
+            if i.status == "installing" and i.external_pid is None
         ]
         if not pending:
             return False

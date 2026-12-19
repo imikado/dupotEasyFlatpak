@@ -73,8 +73,17 @@ class InstallQueueService:
                     instance._items = []
                     instance._change_callbacks = []
                     instance._item_status_callbacks = []
+                    instance._external_detection_claimed = False
                     cls._instance = instance
         return cls._instance
+
+    def claim_external_detection(self) -> bool:
+        """One-shot guard: True only the first time it is called."""
+        with self._instance_lock:
+            if self._external_detection_claimed:
+                return False
+            self._external_detection_claimed = True
+            return True
 
     def enqueue_external(self, pid: int, app_id: str, app_name: str, action: str = "") -> InstallQueueItem | None:
         """Register a flatpak process started outside this app. Returns None if already tracked."""

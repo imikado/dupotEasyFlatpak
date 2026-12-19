@@ -1,6 +1,5 @@
 import json
 import os
-import subprocess
 import threading
 
 from domain.entity.user_settings_entity import UserSettingsEntity
@@ -21,6 +20,7 @@ from infrastructure.repository.appstream_repository import AppstreamRepository
 from infrastructure.repository.recipe_repository import RecipeRepository
 from infrastructure.repository.flatpakrepo_repository import FlatpakRepoRepository
 from infrastructure.service.recipe_apply_service import apply_recipe_permission_list
+from infrastructure.service.streamed_command_service import run_streamed
 
 
 class BundleDetailPage(Adw.NavigationPage):
@@ -357,35 +357,32 @@ class BundleDetailPage(Adw.NavigationPage):
                 perms=active_permissions,
                 repo_id=app.get_flatpak_repo_id(),
             ):
-                def _stream(cmd):
-                    process = subprocess.Popen(
-                        cmd,
-                        stdout=subprocess.PIPE,
-                        stderr=subprocess.STDOUT,
-                        text=True,
+                final_status = "failed"
+                try:
+                    flatpak_api = FlatpakApi()
+
+                    repo_scope_flag = FlatpakRepoRepository().get_scope_flag(
+                        repo_id, fallback_scope_flag
                     )
-                    for line in process.stdout:
-                        GLib.idle_add(item.append_output, line)
-                    process.wait()
-
-                flatpak_api = FlatpakApi()
-
-                repo_scope_flag = FlatpakRepoRepository().get_scope_flag(
-                    repo_id, fallback_scope_flag
-                )
-                _stream(flatpak_api.get_install_call(aid, repo_id, repo_scope_flag))
-                dependencies_ok = apply_recipe_permission_list(
-                    aid,
-                    perms,
-                    repo_scope_flag,
-                    lambda line: GLib.idle_add(item.append_output, line),
-                    flatpak_api,
-                )
-                result = FlatpakApi().get_info_by_id(aid)
-                GLib.idle_add(
-                    item.set_status,
-                    "done" if result.returncode == 0 and dependencies_ok else "failed",
-                )
+                    run_streamed(
+                        flatpak_api.get_install_call(aid, repo_id, repo_scope_flag),
+                        item,
+                        finalize=False,
+                    )
+                    dependencies_ok = apply_recipe_permission_list(
+                        aid,
+                        perms,
+                        repo_scope_flag,
+                        lambda line: GLib.idle_add(item.append_output, line),
+                        flatpak_api,
+                    )
+                    result = FlatpakApi().get_info_by_id(aid)
+                    if result.returncode == 0 and dependencies_ok:
+                        final_status = "done"
+                except Exception as e:
+                    GLib.idle_add(item.append_output, f"Error: {e}\n")
+                finally:
+                    GLib.idle_add(item.set_status, final_status)
 
             threading.Thread(target=run_install, daemon=True).start()
 

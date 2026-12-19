@@ -1,5 +1,4 @@
 import os
-import subprocess
 import threading
 
 from domain.UseCase.get_update_list_uc import GetUpdateListUc
@@ -16,6 +15,7 @@ from domain.conf.path_conf import PathConf
 from domain.entity.update_available_entity import UpdateAvailableEntity
 from infrastructure.api.flatpak_api import FlatpakApi
 from infrastructure.service.install_queue_service import InstallQueueService
+from infrastructure.service.streamed_command_service import run_streamed
 from infrastructure.service.forge_install_service import install_latest_forge_flatpak
 from infrastructure.service.forge_update_service import (
     ForgeUpdateAvailableEntity,
@@ -23,6 +23,16 @@ from infrastructure.service.forge_update_service import (
 )
 from infrastructure.repository.local_apps_repository import LocalAppsRepository
 from infrastructure.ui.shared.icons_shared import IconsShared
+
+
+def _version_subtitle(item) -> str:
+    """Subtitle of an update row: "old → new", or "x (rebuild)" when the
+    version is unchanged (remote-ls --updates compares commits, not versions)."""
+    if item.has_current_version():
+        if item.current_version == item.version:
+            return _("{version} (rebuild)").format(version=item.version)
+        return item.current_version + " → " + item.version
+    return item.version
 
 
 class UpdatesPage(Gtk.Box):
@@ -155,10 +165,7 @@ class UpdatesPage(Gtk.Box):
 
             row = Adw.ActionRow()
             row.set_title(item.name)
-            if item.has_current_version():
-                row.set_subtitle(item.current_version + " → " + item.version)
-            else:
-                row.set_subtitle(item.version)
+            row.set_subtitle(_version_subtitle(item))
             row.add_prefix(icon)
 
             if isinstance(item, ForgeUpdateAvailableEntity):
@@ -283,18 +290,10 @@ class UpdatesPage(Gtk.Box):
             queue_item = queue_service.enqueue(label, label)
 
             def _run(qi=queue_item, command=cmd):
-                process = subprocess.Popen(
-                    command,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.STDOUT,
-                    text=True,
-                )
-                for line in process.stdout:
-                    GLib.idle_add(qi.append_output, line)
-                process.wait()
-                final_status = "done" if process.returncode == 0 else "failed"
-                GLib.idle_add(qi.set_status, final_status)
-                self._task_finished(pending)
+                try:
+                    run_streamed(command, qi)
+                finally:
+                    self._task_finished(pending)
 
             threading.Thread(target=_run, daemon=True).start()
 
@@ -349,27 +348,35 @@ class UpdatesPage(Gtk.Box):
         flatpak_api = self._flatpak_api
         pending = {"count": len(selected)}
 
+        # Flatpak updates run one after another (same installation: repo lock
+        # contention and duplicated runtime downloads when run in parallel),
+        # but every item is enqueued up front so all show in Pending at once.
+        sequential = []
         for item in selected:
             if isinstance(item, ForgeUpdateAvailableEntity):
                 self._start_forge_update(item, pending)
                 continue
-            queue_item = queue_service.enqueue(item.app_id, item.name)
+            sequential.append((item, queue_service.enqueue(item.app_id, item.name)))
 
-            def _run(qi=queue_item, it=item):
-                process = subprocess.Popen(
-                    flatpak_api.get_update_call(it.app_id, it.scope, it.branch),
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.STDOUT,
-                    text=True,
-                )
-                for line in process.stdout:
-                    GLib.idle_add(qi.append_output, line)
-                process.wait()
-                final_status = "done" if process.returncode == 0 else "failed"
-                GLib.idle_add(qi.set_status, final_status)
-                self._task_finished(pending)
+        if not sequential:
+            return
 
-            threading.Thread(target=_run, daemon=True).start()
+        def _run_all():
+            for it, qi in sequential:
+                try:
+                    run_streamed(
+                        flatpak_api.get_update_call(it.app_id, it.scope, it.branch),
+                        qi,
+                    )
+                except Exception as e:
+                    # get_update_call failed before run_streamed could set
+                    # the status — fail this item and go on with the next.
+                    GLib.idle_add(qi.append_output, f"Error: {e}\n")
+                    GLib.idle_add(qi.set_status, "failed")
+                finally:
+                    self._task_finished(pending)
+
+        threading.Thread(target=_run_all, daemon=True).start()
 
     _pending_lock = threading.Lock()
 
@@ -387,14 +394,19 @@ class UpdatesPage(Gtk.Box):
         flatpak_api = self._flatpak_api
 
         def _run():
-            scope_flag = "--" + flatpak_api.get_installation_scope(item.app_id)
-            ok = install_latest_forge_flatpak(
-                item.url,
-                scope_flag,
-                lambda line: GLib.idle_add(queue_item.append_output, line),
-                item.release_info,
-            )
-            GLib.idle_add(queue_item.set_status, "done" if ok else "failed")
-            self._task_finished(pending)
+            ok = False
+            try:
+                scope_flag = "--" + flatpak_api.get_installation_scope(item.app_id)
+                ok = install_latest_forge_flatpak(
+                    item.url,
+                    scope_flag,
+                    lambda line: GLib.idle_add(queue_item.append_output, line),
+                    item.release_info,
+                )
+            except Exception as e:
+                GLib.idle_add(queue_item.append_output, f"Error: {e}\n")
+            finally:
+                GLib.idle_add(queue_item.set_status, "done" if ok else "failed")
+                self._task_finished(pending)
 
         threading.Thread(target=_run, daemon=True).start()

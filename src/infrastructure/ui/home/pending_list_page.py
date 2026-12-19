@@ -25,6 +25,9 @@ _ACTION_RE = re.compile(r'^([\w][\w\s]*?)(?:\s+(\d+)/(\d+))?\.\.\.')
 _BRACKET_RE = re.compile(r'\[[^\]]*\]')
 
 
+_EXTERNAL_POLL_SECONDS = 5
+
+
 class PendingOutputPage(Adw.NavigationPage):
 
     def __init__(self, item: InstallQueueItem):
@@ -270,10 +273,17 @@ class PendingPage(Gtk.Box):
         threading.Thread(target=self._detect_external, daemon=True).start()
 
     def _detect_external(self):
+        if not self._queue_service.claim_external_detection():
+            return
         api = FlatpakApi()
         for proc in api.get_running_flatpak_processes():
             pid = proc["pid"]
             app_id = proc["app_id"]
+            if app_id and any(
+                i.external_pid is None and i.status == "installing" and i.app_id == app_id
+                for i in self._queue_service.get_all()
+            ):
+                continue
             if app_id:
                 app_name = app_id.split(".")[-1]
             elif proc["action"] == "update":
@@ -290,7 +300,7 @@ class PendingPage(Gtk.Box):
 
     def _monitor_pid(self, pid: int, item: InstallQueueItem, api: FlatpakApi):
         while api.is_pid_running(pid):
-            time.sleep(2)
+            time.sleep(_EXTERNAL_POLL_SECONDS)
         GLib.idle_add(item.set_status, "done")
 
     def _on_item_status(self, _item, _status):

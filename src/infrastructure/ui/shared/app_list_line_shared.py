@@ -1,11 +1,11 @@
 import gi
-import subprocess
 import threading
 from domain.UseCase.get_recipe_content_uc import GetRecipeContentUc
 from infrastructure.api.flatpak_api import FlatpakApi
 from infrastructure.repository.recipe_repository import RecipeRepository
 from infrastructure.repository.flatpakrepo_repository import FlatpakRepoRepository
 from infrastructure.service.install_queue_service import InstallQueueService
+from infrastructure.service.streamed_command_service import run_streamed
 from infrastructure.service.recipe_apply_service import apply_recipe_permission_list
 
 gi.require_version("Gtk", "4.0")
@@ -166,32 +166,32 @@ def _make_list_card(
                 queue_item = InstallQueueService().enqueue(app.id, app.getName())
 
                 def run_install():
-                    flatpak_api = FlatpakApi()
-                    fallback_scope = "--user" if user_scope else "--system"
-                    scope = FlatpakRepoRepository().get_scope_flag(
-                        selected_repo_id, fallback_scope
-                    )
-                    process = subprocess.Popen(
-                        flatpak_api.get_install_call(app.id, selected_repo_id, scope),
-                        stdout=subprocess.PIPE,
-                        stderr=subprocess.STDOUT,
-                        text=True,
-                    )
-                    for line in process.stdout:
-                        GLib.idle_add(queue_item.append_output, line)
-                    process.wait()
-                    dependencies_ok = apply_recipe_permission_list(
-                        app.id,
-                        active_permission_list,
-                        scope,
-                        lambda line: GLib.idle_add(queue_item.append_output, line),
-                        flatpak_api,
-                    )
-                    result = flatpak_api.get_info_by_id(app.id)
-                    GLib.idle_add(
-                        queue_item.set_status,
-                        "done" if result.returncode == 0 and dependencies_ok else "failed",
-                    )
+                    final_status = "failed"
+                    try:
+                        flatpak_api = FlatpakApi()
+                        fallback_scope = "--user" if user_scope else "--system"
+                        scope = FlatpakRepoRepository().get_scope_flag(
+                            selected_repo_id, fallback_scope
+                        )
+                        run_streamed(
+                            flatpak_api.get_install_call(app.id, selected_repo_id, scope),
+                            queue_item,
+                            finalize=False,
+                        )
+                        dependencies_ok = apply_recipe_permission_list(
+                            app.id,
+                            active_permission_list,
+                            scope,
+                            lambda line: GLib.idle_add(queue_item.append_output, line),
+                            flatpak_api,
+                        )
+                        result = flatpak_api.get_info_by_id(app.id)
+                        if result.returncode == 0 and dependencies_ok:
+                            final_status = "done"
+                    except Exception as e:
+                        GLib.idle_add(queue_item.append_output, f"Error: {e}\n")
+                    finally:
+                        GLib.idle_add(queue_item.set_status, final_status)
 
                 threading.Thread(target=run_install, daemon=True).start()
 

@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 23:16+0100\n"
+"POT-Creation-Date: 2026-12-19 23:34+0100\n"
 "Language: ar\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -12,23 +12,23 @@ msgid "The repository did not respond in time"
 msgstr "لم يستجب المستودع في الوقت المحدد"
 
 #: src/infrastructure/service/screenshot_service.py:228
-#: src/infrastructure/ui/appstream_page.py:188
-#: src/infrastructure/ui/appstream_page.py:663
-#: src/infrastructure/ui/shared/installed_list_shared.py:104
+#: src/infrastructure/ui/appstream_page.py:212
+#: src/infrastructure/ui/appstream_page.py:676
+#: src/infrastructure/ui/shared/installed_list_shared.py:105
 msgid "Recipe overrides"
 msgstr "تجاوزات الوصفة"
 
 #: src/infrastructure/service/screenshot_service.py:229
-#: src/infrastructure/ui/appstream_page.py:664
-#: src/infrastructure/ui/shared/installed_list_shared.py:105
+#: src/infrastructure/ui/appstream_page.py:677
+#: src/infrastructure/ui/shared/installed_list_shared.py:106
 msgid "Apply"
 msgstr "تطبيق"
 
 #: src/infrastructure/ui/appstream/downgrade_dialog.py:15
 #: src/infrastructure/ui/appstream/downgrade_dialog.py:51
-#: src/infrastructure/ui/appstream_page.py:193
-#: src/infrastructure/ui/shared/installed_list_shared.py:177
-#: src/infrastructure/ui/shared/installed_list_shared.py:191
+#: src/infrastructure/ui/appstream_page.py:217
+#: src/infrastructure/ui/shared/installed_list_shared.py:178
+#: src/infrastructure/ui/shared/installed_list_shared.py:192
 msgid "Downgrade"
 msgstr "تخفيض الإصدار"
 
@@ -43,14 +43,14 @@ msgstr "اختر إصداراً للرجوع إليه"
 #: src/infrastructure/ui/appstream/install_dialog.py:179
 #: src/infrastructure/ui/appstream/local_app_detail_page.py:166
 #: src/infrastructure/ui/appstream/local_app_detail_page.py:348
-#: src/infrastructure/ui/appstream_page.py:491
-#: src/infrastructure/ui/app_window.py:802
+#: src/infrastructure/ui/appstream_page.py:515
+#: src/infrastructure/ui/app_window.py:794
 #: src/infrastructure/ui/bundle_detail_page.py:289
-#: src/infrastructure/ui/home/updates_page.py:256
-#: src/infrastructure/ui/home/updates_page.py:309
+#: src/infrastructure/ui/home/updates_page.py:263
+#: src/infrastructure/ui/home/updates_page.py:308
 #: src/infrastructure/ui/menu/flatpak_repo_dialog.py:213
 #: src/infrastructure/ui/menu/flatpak_repo_dialog.py:254
-#: src/infrastructure/ui/shared/installed_list_shared.py:142
+#: src/infrastructure/ui/shared/installed_list_shared.py:143
 msgid "Cancel"
 msgstr "إلغاء"
 
@@ -61,7 +61,7 @@ msgstr "تثبيت .flatpak"
 # --- App detail page ---
 #: src/infrastructure/ui/appstream/flatpak_file_page.py:123
 #: src/infrastructure/ui/appstream/local_app_detail_page.py:120
-#: src/infrastructure/ui/appstream_page.py:268
+#: src/infrastructure/ui/appstream_page.py:292
 msgid "Details"
 msgstr "التفاصيل"
 
@@ -99,21 +99,21 @@ msgstr "التثبيت للمستخدم الحالي فقط"
 #: src/infrastructure/ui/appstream/install_dialog.py:33
 #: src/infrastructure/ui/appstream/install_dialog.py:180
 #: src/infrastructure/ui/appstream/local_app_detail_page.py:285
-#: src/infrastructure/ui/appstream_page.py:452
+#: src/infrastructure/ui/appstream_page.py:476
 #: src/infrastructure/ui/menu/import_dialog.py:99
-#: src/infrastructure/ui/shared/app_list_grid_shared.py:151
-#: src/infrastructure/ui/shared/app_list_line_shared.py:151
+#: src/infrastructure/ui/shared/app_list_grid_shared.py:152
+#: src/infrastructure/ui/shared/app_list_line_shared.py:152
 msgid "Install"
 msgstr "تثبيت"
 
 #: src/infrastructure/ui/appstream/flatpak_file_page.py:190
 #: src/infrastructure/ui/appstream/local_app_detail_page.py:358
-#: src/infrastructure/ui/appstream_page.py:503
-#: src/infrastructure/ui/appstream_page.py:533
+#: src/infrastructure/ui/appstream_page.py:527
+#: src/infrastructure/ui/appstream_page.py:557
 #: src/infrastructure/ui/menu/flatpak_repo_dialog.py:89
 #: src/infrastructure/ui/menu/flatpak_repo_dialog.py:225
 #: src/infrastructure/ui/menu/flatpak_repo_dialog.py:273
-#: src/infrastructure/ui/shared/installed_list_shared.py:152
+#: src/infrastructure/ui/shared/installed_list_shared.py:153
 msgid "Please wait…"
 msgstr "يرجى الانتظار…"
 
@@ -138,7 +138,7 @@ msgstr "استبدال"
 
 #: src/infrastructure/ui/appstream/forge_flatpak_dialog.py:19
 #: src/infrastructure/ui/appstream/forge_flatpak_dialog.py:89
-#: src/infrastructure/ui/app_window.py:174
+#: src/infrastructure/ui/app_window.py:175
 msgid "Error"
 msgstr "خطأ"
 
@@ -213,8 +213,8 @@ msgid "This repository only supports this scope"
 msgstr "هذا المستودع يدعم هذا النطاق فقط"
 
 #: src/infrastructure/ui/appstream/install_progress_dialog.py:13
-#: src/infrastructure/ui/home/pending_list_page.py:78
-#: src/infrastructure/ui/home/pending_list_page.py:327
+#: src/infrastructure/ui/home/pending_list_page.py:81
+#: src/infrastructure/ui/home/pending_list_page.py:337
 msgid "Installing…"
 msgstr "جاري التثبيت…"
 
@@ -258,8 +258,8 @@ msgstr "تحميل المزيد من الإصدارات"
 
 #: src/infrastructure/ui/appstream/local_app_detail_page.py:211
 #: src/infrastructure/ui/appstream/local_app_detail_page.py:223
-#: src/infrastructure/ui/app_window.py:121
-#: src/infrastructure/ui/shared/installed_list_shared.py:181
+#: src/infrastructure/ui/app_window.py:122
+#: src/infrastructure/ui/shared/installed_list_shared.py:182
 msgid "Loading…"
 msgstr "جاري التحميل…"
 
@@ -272,9 +272,9 @@ msgid "No description"
 msgstr "لا يوجد وصف"
 
 #: src/infrastructure/ui/appstream/local_app_detail_page.py:263
-#: src/infrastructure/ui/app_window.py:341
-#: src/infrastructure/ui/shared/app_list_grid_shared.py:130
-#: src/infrastructure/ui/shared/app_list_line_shared.py:130
+#: src/infrastructure/ui/app_window.py:342
+#: src/infrastructure/ui/shared/app_list_grid_shared.py:131
+#: src/infrastructure/ui/shared/app_list_line_shared.py:131
 msgid "Installed"
 msgstr "مثبت"
 
@@ -287,8 +287,8 @@ msgid "Reinstall"
 msgstr "إعادة التثبيت"
 
 #: src/infrastructure/ui/appstream/local_app_detail_page.py:317
-#: src/infrastructure/ui/appstream_page.py:198
-#: src/infrastructure/ui/shared/installed_list_shared.py:115
+#: src/infrastructure/ui/appstream_page.py:222
+#: src/infrastructure/ui/shared/installed_list_shared.py:116
 msgid "Run"
 msgstr "تشغيل"
 
@@ -296,205 +296,205 @@ msgstr "تشغيل"
 #: src/infrastructure/ui/appstream/local_app_detail_page.py:346
 #: src/infrastructure/ui/appstream/local_app_detail_page.py:349
 #: src/infrastructure/ui/appstream/local_app_detail_page.py:371
-#: src/infrastructure/ui/appstream_page.py:441
-#: src/infrastructure/ui/appstream_page.py:489
-#: src/infrastructure/ui/appstream_page.py:492
-#: src/infrastructure/ui/shared/installed_list_shared.py:121
-#: src/infrastructure/ui/shared/installed_list_shared.py:140
-#: src/infrastructure/ui/shared/installed_list_shared.py:143
-#: src/infrastructure/ui/shared/installed_list_shared.py:164
+#: src/infrastructure/ui/appstream_page.py:465
+#: src/infrastructure/ui/appstream_page.py:513
+#: src/infrastructure/ui/appstream_page.py:516
+#: src/infrastructure/ui/shared/installed_list_shared.py:122
+#: src/infrastructure/ui/shared/installed_list_shared.py:141
+#: src/infrastructure/ui/shared/installed_list_shared.py:144
+#: src/infrastructure/ui/shared/installed_list_shared.py:165
 msgid "Uninstall"
 msgstr "إلغاء التثبيت"
 
 #: src/infrastructure/ui/appstream/local_app_detail_page.py:339
-#: src/infrastructure/ui/appstream_page.py:482
-#: src/infrastructure/ui/shared/installed_list_shared.py:133
+#: src/infrastructure/ui/appstream_page.py:506
+#: src/infrastructure/ui/shared/installed_list_shared.py:134
 msgid "Delete application data"
 msgstr "حذف بيانات التطبيق"
 
-#: src/infrastructure/ui/appstream_page.py:207
-#: src/infrastructure/ui/shared/installed_list_shared.py:82
+#: src/infrastructure/ui/appstream_page.py:231
+#: src/infrastructure/ui/shared/installed_list_shared.py:83
 msgid "Pinned to a specific version"
 msgstr "مثبت على إصدار محدد"
 
-#: src/infrastructure/ui/appstream_page.py:272
+#: src/infrastructure/ui/appstream_page.py:296
 msgid "License"
 msgstr "الرخصة"
 
-#: src/infrastructure/ui/appstream_page.py:278
+#: src/infrastructure/ui/appstream_page.py:302
 msgid "Download Size"
 msgstr "حجم التنزيل"
 
-#: src/infrastructure/ui/appstream_page.py:284
+#: src/infrastructure/ui/appstream_page.py:308
 msgid "Installed Size"
 msgstr "الحجم المثبت"
 
-#: src/infrastructure/ui/appstream_page.py:290
+#: src/infrastructure/ui/appstream_page.py:314
 msgid "Architectures"
 msgstr "البنى المعمارية"
 
-#: src/infrastructure/ui/appstream_page.py:297
+#: src/infrastructure/ui/appstream_page.py:321
 msgid "Homepage"
 msgstr "الصفحة الرئيسية"
 
-#: src/infrastructure/ui/appstream_page.py:311
+#: src/infrastructure/ui/appstream_page.py:335
 msgid "Bug Tracker"
 msgstr "متتبع الأخطاء"
 
-#: src/infrastructure/ui/appstream_page.py:325
+#: src/infrastructure/ui/appstream_page.py:349
 msgid "Donate"
 msgstr "تبرع"
 
-#: src/infrastructure/ui/appstream_page.py:340
+#: src/infrastructure/ui/appstream_page.py:364
 msgid "Description"
 msgstr "الوصف"
 
-#: src/infrastructure/ui/appstream_page.py:450
-#: src/infrastructure/ui/shared/app_list_grid_shared.py:151
-#: src/infrastructure/ui/shared/app_list_line_shared.py:151
+#: src/infrastructure/ui/appstream_page.py:474
+#: src/infrastructure/ui/shared/app_list_grid_shared.py:152
+#: src/infrastructure/ui/shared/app_list_line_shared.py:152
 msgid "Install with recipe"
 msgstr "التثبيت بالوصفة"
 
-#: src/infrastructure/ui/appstream_page.py:682
+#: src/infrastructure/ui/appstream_page.py:695
 msgid "Screenshots"
 msgstr "لقطات الشاشة"
 
-#: src/infrastructure/ui/appstream_page.py:873
+#: src/infrastructure/ui/appstream_page.py:897
 msgid "Release History"
 msgstr "تاريخ الإصدارات"
 
-#: src/infrastructure/ui/app_window.py:154
+#: src/infrastructure/ui/app_window.py:155
 msgid "Setup failed"
 msgstr "فشل الإعداد"
 
-#: src/infrastructure/ui/app_window.py:165
+#: src/infrastructure/ui/app_window.py:166
 msgid "Restart"
 msgstr "إعادة التشغيل"
 
-#: src/infrastructure/ui/app_window.py:214
+#: src/infrastructure/ui/app_window.py:215
 msgid "Finishing setup — syncing catalog and icons…"
 msgstr "جارٍ إنهاء الإعداد — مزامنة الكتالوج والأيقونات…"
 
 # --- Navigation / window ---
-#: src/infrastructure/ui/app_window.py:252
+#: src/infrastructure/ui/app_window.py:253
 msgid "Easy flatpak"
 msgstr "Easy flatpak"
 
-#: src/infrastructure/ui/app_window.py:261
+#: src/infrastructure/ui/app_window.py:262
 #: src/infrastructure/ui/menu/parameters_dialog.py:32
 msgid "Parameters"
 msgstr "المعاملات"
 
-#: src/infrastructure/ui/app_window.py:262
-#: src/infrastructure/ui/app_window.py:629
+#: src/infrastructure/ui/app_window.py:263
+#: src/infrastructure/ui/app_window.py:630
 #: src/infrastructure/ui/home/installed_page.py:79
 #: src/infrastructure/ui/home/installed_page.py:82
 #: src/infrastructure/ui/menu/import_dialog.py:17
 msgid "Import"
 msgstr "استيراد"
 
-#: src/infrastructure/ui/app_window.py:263
-#: src/infrastructure/ui/app_window.py:726
+#: src/infrastructure/ui/app_window.py:264
+#: src/infrastructure/ui/app_window.py:716
 #: src/infrastructure/ui/home/installed_page.py:89
 #: src/infrastructure/ui/home/installed_page.py:92
 msgid "Export"
 msgstr "تصدير"
 
-#: src/infrastructure/ui/app_window.py:264
-#: src/infrastructure/ui/app_window.py:611
+#: src/infrastructure/ui/app_window.py:265
+#: src/infrastructure/ui/app_window.py:612
 #: src/infrastructure/ui/home/installed_page.py:99
 #: src/infrastructure/ui/home/installed_page.py:102
 #: src/infrastructure/ui/home/installed_page.py:125
 msgid "Install local Flatpak"
 msgstr "تثبيت Flatpak محلي"
 
-#: src/infrastructure/ui/app_window.py:265
-#: src/infrastructure/ui/menu/tools_dialog.py:18
+#: src/infrastructure/ui/app_window.py:266
+#: src/infrastructure/ui/menu/tools_dialog.py:19
 msgid "Tools"
 msgstr "الأدوات"
 
-#: src/infrastructure/ui/app_window.py:267
+#: src/infrastructure/ui/app_window.py:268
 #: src/infrastructure/ui/menu/features_dialog.py:23
 msgid "Features"
 msgstr "الميزات"
 
-#: src/infrastructure/ui/app_window.py:268
+#: src/infrastructure/ui/app_window.py:269
 msgid "About"
 msgstr "حول"
 
-#: src/infrastructure/ui/app_window.py:312
+#: src/infrastructure/ui/app_window.py:313
 msgid "Home"
 msgstr "الرئيسية"
 
-#: src/infrastructure/ui/app_window.py:320
+#: src/infrastructure/ui/app_window.py:321
 #: src/infrastructure/ui/menu/features_dialog.py:38
 msgid "Categories"
 msgstr "الفئات"
 
-#: src/infrastructure/ui/app_window.py:327
+#: src/infrastructure/ui/app_window.py:328
 #: src/infrastructure/ui/menu/features_dialog.py:45
 msgid "Bundles"
 msgstr "الحزم"
 
-#: src/infrastructure/ui/app_window.py:361
+#: src/infrastructure/ui/app_window.py:362
 #: src/infrastructure/ui/menu/features_dialog.py:73
 msgid "Updates"
 msgstr "التحديثات"
 
-#: src/infrastructure/ui/app_window.py:390
+#: src/infrastructure/ui/app_window.py:391
 msgid "Pending"
 msgstr "قيد الانتظار"
 
-#: src/infrastructure/ui/app_window.py:420
+#: src/infrastructure/ui/app_window.py:421
 #, python-brace-format
 msgid "{name} is installing — track progress in Pending"
 msgstr "{name} يُثبَّت — تابع التقدم في قيد الانتظار"
 
-#: src/infrastructure/ui/app_window.py:462
+#: src/infrastructure/ui/app_window.py:463
 msgid "New"
 msgstr "جديد"
 
-#: src/infrastructure/ui/app_window.py:463
+#: src/infrastructure/ui/app_window.py:464
 msgid "Updated"
 msgstr "محدّث"
 
 # --- Home sections ---
-#: src/infrastructure/ui/app_window.py:464
+#: src/infrastructure/ui/app_window.py:465
 msgid "Trending"
 msgstr "الأكثر رواجاً"
 
-#: src/infrastructure/ui/app_window.py:465
+#: src/infrastructure/ui/app_window.py:466
 msgid "Popular"
 msgstr "شائع"
 
-#: src/infrastructure/ui/app_window.py:613
+#: src/infrastructure/ui/app_window.py:614
 #: src/infrastructure/ui/home/installed_page.py:127
 msgid "Flatpak files"
 msgstr "ملفات Flatpak"
 
-#: src/infrastructure/ui/app_window.py:648
+#: src/infrastructure/ui/app_window.py:649
 #, python-brace-format
 msgid "Invalid import file: {error}"
 msgstr "ملف الاستيراد غير صالح: {error}"
 
-#: src/infrastructure/ui/app_window.py:653
+#: src/infrastructure/ui/app_window.py:654
 msgid "Nothing to import"
 msgstr "لا شيء لاستيراده"
 
-#: src/infrastructure/ui/app_window.py:755
+#: src/infrastructure/ui/app_window.py:745
 msgid "Export saved"
 msgstr "تم حفظ التصدير"
 
-#: src/infrastructure/ui/app_window.py:796
+#: src/infrastructure/ui/app_window.py:788
 msgid "Processes still running"
 msgstr "العمليات لا تزال قيد التشغيل"
 
-#: src/infrastructure/ui/app_window.py:799
+#: src/infrastructure/ui/app_window.py:791
 msgid ""
 "Some installations are still in progress. Are you sure you want to close?"
 msgstr "بعض التثبيتات لا تزال قيد التنفيذ. هل أنت متأكد من إغلاق التطبيق؟"
 
-#: src/infrastructure/ui/app_window.py:803
+#: src/infrastructure/ui/app_window.py:795
 msgid "Close anyway"
 msgstr "أغلق على أي حال"
 
@@ -519,8 +519,8 @@ msgid "Already installed"
 msgstr "مثبت مسبقاً"
 
 #: src/infrastructure/ui/bundle_detail_page.py:192
-#: src/infrastructure/ui/home/pending_list_page.py:204
-#: src/infrastructure/ui/home/pending_list_page.py:332
+#: src/infrastructure/ui/home/pending_list_page.py:207
+#: src/infrastructure/ui/home/pending_list_page.py:342
 msgid "Done"
 msgstr "تم"
 
@@ -548,109 +548,114 @@ msgstr "مثبت من ملف ‎.flatpak محلي"
 msgid "Extension"
 msgstr "إضافة"
 
-#: src/infrastructure/ui/home/pending_list_page.py:93
-#: src/infrastructure/ui/home/pending_list_page.py:134
+#: src/infrastructure/ui/home/pending_list_page.py:96
+#: src/infrastructure/ui/home/pending_list_page.py:137
 msgid "Show output"
 msgstr "إظهار الإخراج"
 
-#: src/infrastructure/ui/home/pending_list_page.py:134
+#: src/infrastructure/ui/home/pending_list_page.py:137
 msgid "Hide output"
 msgstr "إخفاء الإخراج"
 
-#: src/infrastructure/ui/home/pending_list_page.py:208
-#: src/infrastructure/ui/home/pending_list_page.py:337
+#: src/infrastructure/ui/home/pending_list_page.py:211
+#: src/infrastructure/ui/home/pending_list_page.py:347
 msgid "Failed"
 msgstr "فشل"
 
-#: src/infrastructure/ui/home/pending_list_page.py:232
+#: src/infrastructure/ui/home/pending_list_page.py:235
 msgid "No pending installations"
 msgstr "لا توجد تثبيتات معلقة"
 
-#: src/infrastructure/ui/home/pending_list_page.py:244
+#: src/infrastructure/ui/home/pending_list_page.py:247
 msgid "Clear finished"
 msgstr "مسح المهام المنتهية"
 
-#: src/infrastructure/ui/home/pending_list_page.py:280
+#: src/infrastructure/ui/home/pending_list_page.py:290
 msgid "External process (update)"
 msgstr "عملية خارجية (تحديث)"
 
-#: src/infrastructure/ui/home/pending_list_page.py:282
+#: src/infrastructure/ui/home/pending_list_page.py:292
 msgid "External process (install)"
 msgstr "عملية خارجية (تثبيت)"
 
-#: src/infrastructure/ui/home/pending_list_page.py:284
+#: src/infrastructure/ui/home/pending_list_page.py:294
 msgid "External process"
 msgstr "عملية خارجية"
 
-#: src/infrastructure/ui/home/updates_page.py:49
+#: src/infrastructure/ui/home/updates_page.py:33
+#, python-brace-format
+msgid "{version} (rebuild)"
+msgstr "{version} (إعادة بناء)"
+
+#: src/infrastructure/ui/home/updates_page.py:59
 msgid "No updates available"
 msgstr "لا تحديثات متاحة"
 
-#: src/infrastructure/ui/home/updates_page.py:54
+#: src/infrastructure/ui/home/updates_page.py:64
 msgid "Applications"
 msgstr "التطبيقات"
 
-#: src/infrastructure/ui/home/updates_page.py:57
+#: src/infrastructure/ui/home/updates_page.py:67
 msgid "Runtimes"
 msgstr "بيئات التشغيل"
 
-#: src/infrastructure/ui/home/updates_page.py:60
+#: src/infrastructure/ui/home/updates_page.py:70
 msgid "Releases (GitHub, GitLab, Codeberg)"
 msgstr "الإصدارات (GitHub، GitLab، Codeberg)"
 
-#: src/infrastructure/ui/home/updates_page.py:62
+#: src/infrastructure/ui/home/updates_page.py:72
 msgid "Applications installed from a project release — checked once a day"
 msgstr "تطبيقات مثبتة من إصدار مشروع — يتم التحقق منها مرة واحدة يوميًا"
 
-#: src/infrastructure/ui/home/updates_page.py:94
-#: src/infrastructure/ui/home/updates_page.py:246
+#: src/infrastructure/ui/home/updates_page.py:104
+#: src/infrastructure/ui/home/updates_page.py:253
 #: src/infrastructure/ui/menu/import_dialog.py:30
 msgid "Select all"
 msgstr "تحديد الكل"
 
-#: src/infrastructure/ui/home/updates_page.py:98
-#: src/infrastructure/ui/home/updates_page.py:257
+#: src/infrastructure/ui/home/updates_page.py:108
+#: src/infrastructure/ui/home/updates_page.py:264
 msgid "Update all"
 msgstr "تحديث الكل"
 
-#: src/infrastructure/ui/home/updates_page.py:166
+#: src/infrastructure/ui/home/updates_page.py:173
 msgid "Skip this version"
 msgstr "تخطي هذا الإصدار"
 
-#: src/infrastructure/ui/home/updates_page.py:170
+#: src/infrastructure/ui/home/updates_page.py:177
 #, python-brace-format
 msgid "Hide {version} until a newer release is published"
 msgstr "إخفاء {version} حتى يُنشر إصدار أحدث"
 
-#: src/infrastructure/ui/home/updates_page.py:192
-#: src/infrastructure/ui/home/updates_page.py:244
+#: src/infrastructure/ui/home/updates_page.py:199
+#: src/infrastructure/ui/home/updates_page.py:251
 #, python-brace-format
 msgid "Update ({n})"
 msgstr "تحديث ({n})"
 
-#: src/infrastructure/ui/home/updates_page.py:193
-#: src/infrastructure/ui/home/updates_page.py:246
+#: src/infrastructure/ui/home/updates_page.py:200
+#: src/infrastructure/ui/home/updates_page.py:253
 msgid "Deselect all"
 msgstr "إلغاء تحديد الكل"
 
-#: src/infrastructure/ui/home/updates_page.py:255
+#: src/infrastructure/ui/home/updates_page.py:262
 msgid "Update all applications?"
 msgstr "هل تريد تحديث جميع التطبيقات؟"
 
-#: src/infrastructure/ui/home/updates_page.py:280
+#: src/infrastructure/ui/home/updates_page.py:287
 msgid "Update all (user)"
 msgstr "تحديث الكل (المستخدم)"
 
-#: src/infrastructure/ui/home/updates_page.py:281
+#: src/infrastructure/ui/home/updates_page.py:288
 msgid "Update all (system)"
 msgstr "تحديث الكل (النظام)"
 
-#: src/infrastructure/ui/home/updates_page.py:307
+#: src/infrastructure/ui/home/updates_page.py:306
 #, python-brace-format
 msgid "Update {n} application(s)?"
 msgstr "هل تريد تحديث {n} تطبيق(ات)؟"
 
-#: src/infrastructure/ui/home/updates_page.py:310
+#: src/infrastructure/ui/home/updates_page.py:309
 msgid "Update"
 msgstr "تحديث"
 
@@ -1061,26 +1066,26 @@ msgstr "تمت إعادة تعيين ذاكرة الإصدارات — جارٍ 
 msgid "Updating application database…"
 msgstr "جارٍ تحديث قاعدة بيانات التطبيقات…"
 
-#: src/infrastructure/ui/menu/tools_dialog.py:27
+#: src/infrastructure/ui/menu/tools_dialog.py:28
 msgid "Cache management"
 msgstr "إدارة ذاكرة التخزين المؤقت"
 
-#: src/infrastructure/ui/menu/tools_dialog.py:30
+#: src/infrastructure/ui/menu/tools_dialog.py:31
 msgid ""
 "Sometimes you can have artifact in place of text displayed, clean the cache "
 "to fix it"
 msgstr ""
 "أحياناً قد تظهر تشويهات بدلاً من النص، امسح ذاكرة التخزين المؤقت لإصلاح ذلك"
 
-#: src/infrastructure/ui/menu/tools_dialog.py:35
+#: src/infrastructure/ui/menu/tools_dialog.py:36
 msgid "Clear cache"
 msgstr "مسح ذاكرة التخزين المؤقت"
 
-#: src/infrastructure/ui/menu/tools_dialog.py:44
+#: src/infrastructure/ui/menu/tools_dialog.py:45
 msgid "Repair"
 msgstr "إصلاح"
 
-#: src/infrastructure/ui/menu/tools_dialog.py:47
+#: src/infrastructure/ui/menu/tools_dialog.py:48
 msgid ""
 "Fix icon/permission errors that can occur after installing apps (e.g. "
 "index.theme: Permission denied)"
@@ -1088,15 +1093,15 @@ msgstr ""
 "إصلاح أخطاء الأيقونات أو الأذونات بعد تثبيت التطبيقات (مثال: index.theme: "
 "Permission denied)"
 
-#: src/infrastructure/ui/menu/tools_dialog.py:52
+#: src/infrastructure/ui/menu/tools_dialog.py:53
 msgid "Repair user installation"
 msgstr "إصلاح تثبيت المستخدم"
 
-#: src/infrastructure/ui/menu/tools_dialog.py:80
+#: src/infrastructure/ui/menu/tools_dialog.py:72
 msgid "Cache clean"
 msgstr "تنظيف ذاكرة التخزين المؤقت"
 
-#: src/infrastructure/ui/menu/tools_dialog.py:83
+#: src/infrastructure/ui/menu/tools_dialog.py:75
 msgid "Flatpak repair"
 msgstr "إصلاح Flatpak"
 

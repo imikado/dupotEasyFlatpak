@@ -16,6 +16,7 @@ from infrastructure.api.flatpak_api import FlatpakApi
 from infrastructure.repository.pinned_apps_repository import PinnedAppsRepository
 from infrastructure.repository.recipe_repository import RecipeRepository
 from infrastructure.service.install_queue_service import InstallQueueService
+from infrastructure.service.streamed_command_service import run_streamed
 from infrastructure.service.recipe_apply_service import apply_recipe_overrides_async
 from infrastructure.ui.appstream.downgrade_dialog import DowngradeDialog
 from infrastructure.ui.appstream.install_dialog import InstallDialog
@@ -197,18 +198,9 @@ def _make_installed_row(
                     queue_item = InstallQueueService().enqueue(app.id, app.getName())
 
                     def run():
-                        process = subprocess.Popen(
+                        run_streamed(
                             FlatpakApi().get_downgrade_call(app.id, commit, f"--{scope}"),
-                            stdout=subprocess.PIPE,
-                            stderr=subprocess.STDOUT,
-                            text=True,
-                        )
-                        for line in process.stdout:
-                            GLib.idle_add(queue_item.append_output, line)
-                        process.wait()
-                        GLib.idle_add(
-                            queue_item.set_status,
-                            "done" if process.returncode == 0 else "failed",
+                            queue_item,
                         )
 
                     threading.Thread(target=run, daemon=True).start()

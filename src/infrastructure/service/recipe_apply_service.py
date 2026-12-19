@@ -69,10 +69,15 @@ def apply_recipe_overrides_async(app_id: str, app_name: str, active_permission_l
             if queue_item
             else (lambda _line: None)
         )
-        ok = apply_recipe_permission_list(
-            app_id, active_permission_list, f"--{scope}", output_fn, flatpak_api
-        )
-        if queue_item:
-            GLib.idle_add(queue_item.set_status, "done" if ok else "failed")
+        ok = False
+        try:
+            ok = apply_recipe_permission_list(
+                app_id, active_permission_list, f"--{scope}", output_fn, flatpak_api
+            )
+        except Exception as e:
+            output_fn(f"Error: {e}\n")
+        finally:
+            if queue_item:
+                GLib.idle_add(queue_item.set_status, "done" if ok else "failed")
 
     threading.Thread(target=run, daemon=True).start()

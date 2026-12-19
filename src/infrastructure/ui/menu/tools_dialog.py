@@ -1,4 +1,3 @@
-import subprocess
 import threading
 import gi
 
@@ -9,6 +8,7 @@ from gi.repository import Gtk, Adw, GLib
 
 from infrastructure.api.flatpak_api import FlatpakApi
 from infrastructure.service.install_queue_service import InstallQueueService
+from infrastructure.service.streamed_command_service import run_streamed
 
 
 class ToolsDialog(Adw.PreferencesDialog):
@@ -63,16 +63,7 @@ class ToolsDialog(Adw.PreferencesDialog):
         GLib.idle_add(self._navigate_pending_fn)
 
         def run():
-            process = subprocess.Popen(
-                cmd,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
-                text=True,
-            )
-            for line in process.stdout:
-                GLib.idle_add(queue_item.append_output, line)
-            process.wait()
-            GLib.idle_add(queue_item.set_status, "done" if process.returncode == 0 else "failed")
+            run_streamed(cmd, queue_item)
 
         threading.Thread(target=run, daemon=True).start()
 
