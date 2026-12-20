@@ -119,6 +119,19 @@
   <content_rating type="oars-1.1" />
   <releases>
 
+    <release date="2026-12-20" version="4.12.5">
+      <description>
+        <ul>
+          <li>Bug fixes</li>
+          <li>Update application database</li>
+          <li>Improvments</li>
+          <li>Translations</li>
+          <li>Add default page in parameter</li>
+        </ul>
+      </description>
+    </release>
+
+
     <release date="2026-12-19" version="4.12.4">
       <description>
         <ul>

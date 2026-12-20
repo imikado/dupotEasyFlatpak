@@ -181,8 +181,20 @@ class FlatpakApi(FlatpakApiContract):
 
         return available_update_list
 
+    # Quick queries (`flatpak info`…) never take this long: past it the host
+    # call is stuck (e.g. flatpak-spawn never told the command exited).
+    QUICK_CALL_TIMEOUT_SECONDS = 30
+
+    def _run_quick(self, cmd: list) -> subprocess.CompletedProcess[bytes]:
+        try:
+            return subprocess.run(
+                cmd, capture_output=True, timeout=self.QUICK_CALL_TIMEOUT_SECONDS
+            )
+        except subprocess.TimeoutExpired:
+            return subprocess.CompletedProcess(cmd, 124, b"", b"timeout")
+
     def get_info_by_id(self, app_id: str) -> subprocess.CompletedProcess[bytes]:
-        return subprocess.run(self._cmd("info", app_id), capture_output=True)
+        return self._run_quick(self._cmd("info", app_id))
 
     def is_app_id_installed(self, app_id: str) -> bool:
         result = self.get_info_by_id(app_id)
@@ -323,7 +335,7 @@ class FlatpakApi(FlatpakApiContract):
         return extension_id
 
     def is_ref_installed(self, ref: str) -> bool:
-        return subprocess.run(self._cmd("info", ref), capture_output=True).returncode == 0
+        return self._run_quick(self._cmd("info", ref)).returncode == 0
 
     def _get_ref(self, app_id: str) -> str:
         return subprocess.run(
@@ -704,6 +716,23 @@ class FlatpakApi(FlatpakApiContract):
             )
             return r.returncode == 0
         return os.path.exists(f"/proc/{pid}")
+
+    def wait_pid_exit(self, pid: int) -> bool:
+        """Block until a host PID exits with a single host call, instead of
+        polling with one flatpak-spawn per check (each one goes through
+        flatpak-session-helper). Returns False when this is unavailable
+        (not sandboxed, or no GNU `tail --pid` on the host): poll instead."""
+        if not self.is_running_flatpak():
+            return False
+        try:
+            r = subprocess.run(
+                ["flatpak-spawn", "--host", "tail", f"--pid={pid}", "-f", "/dev/null"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+        except OSError:
+            return False
+        return r.returncode == 0
 
     def clean_cache(self):
         subprocess.run(

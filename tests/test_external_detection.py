@@ -64,12 +64,24 @@ class MonitorPidTest(_Base):
     def test_uses_poll_constant_and_sets_done(self):
         item = mock.Mock()
         api = mock.Mock()
+        api.wait_pid_exit.return_value = False
         api.is_pid_running.side_effect = [True, False]
         with mock.patch.object(pending_list_page, "_EXTERNAL_POLL_SECONDS", 7), \
                 mock.patch.object(pending_list_page.time, "sleep") as sleep, \
                 mock.patch.object(pending_list_page.GLib, "idle_add") as idle:
             PendingPage._monitor_pid(SimpleNamespace(), 1234, item, api)
         sleep.assert_called_once_with(7)
+        idle.assert_called_once_with(item.set_status, "done")
+
+    def test_single_host_wait_skips_polling(self):
+        item = mock.Mock()
+        api = mock.Mock()
+        api.wait_pid_exit.return_value = True
+        with mock.patch.object(pending_list_page.time, "sleep") as sleep, \
+                mock.patch.object(pending_list_page.GLib, "idle_add") as idle:
+            PendingPage._monitor_pid(SimpleNamespace(), 1234, item, api)
+        api.is_pid_running.assert_not_called()
+        sleep.assert_not_called()
         idle.assert_called_once_with(item.set_status, "done")
 
     def test_default_interval_is_five(self):

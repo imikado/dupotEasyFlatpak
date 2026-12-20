@@ -182,6 +182,41 @@ class SystemApi(SystemApiContract):
                 pass
             return False
 
+    def replace_file_if_changed(self, new_path: str, local_path: str) -> bool:
+        """Move new_path onto local_path unless the content is the same
+        (for PNGs: same decoded image, Flathub re-encodes them). Returns True if replaced."""
+        if exists(local_path) and self._file_signature(new_path) == self._file_signature(local_path):
+            os.remove(new_path)
+            return False
+        os.replace(new_path, local_path)
+        return True
+
+    @staticmethod
+    def _file_signature(path: str) -> bytes:
+        import hashlib
+        import struct
+        import zlib
+
+        with open(path, "rb") as f:
+            data = f.read()
+        if data[:8] == b"\x89PNG\r\n\x1a\n":
+            try:
+                header, idat, pos = b"", b"", 8
+                while pos + 8 <= len(data):
+                    length, kind = struct.unpack(">I4s", data[pos:pos + 8])
+                    chunk = data[pos + 8:pos + 8 + length]
+                    if kind == b"IDAT":
+                        idat += chunk
+                    elif kind in (b"IHDR", b"PLTE", b"tRNS"):
+                        header += kind + chunk
+                    elif kind == b"IEND":
+                        break
+                    pos += 12 + length
+                return hashlib.sha256(header + zlib.decompress(idat)).digest()
+            except (struct.error, zlib.error):
+                pass
+        return hashlib.sha256(data).digest()
+
     def get_current_datetime_string(self) -> str:
         now = datetime.now()
         return now.strftime("%Y-%m-%d")

@@ -64,6 +64,10 @@ class SystemApiContract(ABC):
         pass
 
     @abstractmethod
+    def replace_file_if_changed(self, new_path: str, local_path: str) -> bool:
+        pass
+
+    @abstractmethod
     def get_current_datetime_string(self) -> str:
         pass
 

@@ -72,6 +72,26 @@ class RunStreamedTest(unittest.TestCase):
         self.assertEqual(rc, -1)
         self.assertEqual(item.statuses, ["failed"])
 
+    def test_exit_without_eof_still_finalizes(self):
+        # A host descendant keeps the pipe open: no EOF after the process exits.
+        import threading
+        never = threading.Event()
+
+        def stuck():
+            yield "a\n"
+            never.wait()
+
+        p = mock.Mock()
+        p.stdout = stuck()
+        p.wait.return_value = 0
+        with mock.patch.object(svc, "_DRAIN_TIMEOUT_SECONDS", 0.1), \
+                mock.patch.object(svc.subprocess, "Popen", return_value=p):
+            rc = svc.run_streamed(["x"], item := _Item())
+        never.set()
+        pump_main_loop(20)
+        self.assertEqual(rc, 0)
+        self.assertEqual(item.statuses, ["done"])
+
     def test_finalize_false_leaves_status(self):
         item = _Item()
         with mock.patch.object(svc.subprocess, "Popen", return_value=_proc([], 0)):

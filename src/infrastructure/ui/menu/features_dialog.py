@@ -99,7 +99,7 @@ class FeaturesDialog(Adw.Dialog):
             (
                 IconsShared.ICON_NETWORK,
                 _("Repositories & parameters"),
-                _("Choose user or system installation, filter by CPU architecture, add custom Flatpak repositories, change the theme and the language."),
+                _("Choose user or system installation, filter by CPU architecture, add custom Flatpak repositories, change the theme, the language and the page shown at startup."),
                 _("Menu › Parameters"),
                 "win.parameters",
             ),

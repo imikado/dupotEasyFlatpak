@@ -154,3 +154,44 @@ class FileHelpersTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def _png(pixels: bytes, level: int) -> bytes:
+    import struct
+    import zlib
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    ihdr = struct.pack(">IIBBBBB", 1, 1, 8, 6, 0, 0, 0)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr)
+            + chunk(b"IDAT", zlib.compress(b"\x00" + pixels, level)) + chunk(b"IEND", b""))
+
+
+class ReplaceFileIfChangedTest(unittest.TestCase):
+    """Refreshed icons re-encoded by Flathub must not rewrite the tracked PNG."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.dir, True)
+        self.path = os.path.join(self.dir, "icon.png")
+        self.new = self.path + ".new"
+        with open(self.path, "wb") as f:
+            f.write(_png(b"\x01\x02\x03\x04", 9))
+
+    def _write_new(self, data):
+        with open(self.new, "wb") as f:
+            f.write(data)
+
+    def test_same_pixels_other_encoding_kept(self):
+        before = open(self.path, "rb").read()
+        self._write_new(_png(b"\x01\x02\x03\x04", 0))
+        self.assertFalse(SystemApi().replace_file_if_changed(self.new, self.path))
+        self.assertEqual(open(self.path, "rb").read(), before)
+        self.assertFalse(os.path.exists(self.new))
+
+    def test_changed_pixels_replaced(self):
+        data = _png(b"\x09\x02\x03\x04", 9)
+        self._write_new(data)
+        self.assertTrue(SystemApi().replace_file_if_changed(self.new, self.path))
+        self.assertEqual(open(self.path, "rb").read(), data)

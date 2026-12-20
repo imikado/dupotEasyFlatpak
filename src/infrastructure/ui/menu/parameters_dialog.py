@@ -134,6 +134,28 @@ class ParametersDialog(Adw.PreferencesDialog):
         self._language_row.connect("notify::selected", lambda *_: self._on_change())
         appearance_group.add(self._language_row)
 
+        default_page_labels = {
+            UserSettingsEntity.DEFAULT_PAGE_HOME: _("Home"),
+            UserSettingsEntity.DEFAULT_PAGE_CATEGORIES: _("Categories"),
+            UserSettingsEntity.DEFAULT_PAGE_BUNDLES: _("Bundles"),
+            UserSettingsEntity.DEFAULT_PAGE_INSTALLED: _("Installed"),
+        }
+        default_page_choices = self._settings.get_default_page_choice_list()
+        self._default_page_row = Adw.ComboRow()
+        self._default_page_row.set_title(_("Default page"))
+        self._default_page_row.set_subtitle(_("Page shown when the application starts"))
+        self._default_page_row.set_model(
+            Gtk.StringList.new([default_page_labels[c] for c in default_page_choices])
+        )
+        current_default_page = self._settings.default_page
+        self._default_page_row.set_selected(
+            default_page_choices.index(current_default_page)
+            if current_default_page in default_page_choices
+            else 0
+        )
+        self._default_page_row.connect("notify::selected", lambda *_: self._on_change())
+        appearance_group.add(self._default_page_row)
+
         save_group = Adw.PreferencesGroup()
         page.add(save_group)
 
@@ -170,6 +192,10 @@ class ParametersDialog(Adw.PreferencesDialog):
         theme_item = self._theme_row.get_selected_item()
         if theme_item:
             self._settings.theme = theme_item.get_string()
+        default_page_choices = self._settings.get_default_page_choice_list()
+        self._settings.default_page = default_page_choices[
+            self._default_page_row.get_selected()
+        ]
         language_choices = self._settings.get_language_choice_list()
         new_language = language_choices[self._language_row.get_selected()]
         language_changed = self._settings.language != new_language

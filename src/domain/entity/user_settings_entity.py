@@ -32,6 +32,12 @@ class UserSettingsEntity:
     FIELD_LANGUAGE = "language"
     FIELD_ARCHITECTURE_FILTER="architecture_filter"
     FIELD_SHOW_FEATURES_AT_STARTUP = "show_features_at_startup"
+    FIELD_DEFAULT_PAGE = "default_page"
+
+    DEFAULT_PAGE_HOME = "home"
+    DEFAULT_PAGE_CATEGORIES = "categories"
+    DEFAULT_PAGE_BUNDLES = "bundles"
+    DEFAULT_PAGE_INSTALLED = "installed"
 
     _instance: "UserSettingsEntity | None" = None
 
@@ -42,6 +48,7 @@ class UserSettingsEntity:
     DEFAULT_LANGUAGE = LANGUAGE_SYSTEM
     DEFAULT_ARCHITECTURE_FILTER= ARCHITECTURE_FILTER_NONE
     DEFAULT_SHOW_FEATURES_AT_STARTUP = True
+    DEFAULT_DEFAULT_PAGE = DEFAULT_PAGE_HOME
 
     version: int = DEFAULT_VERSION
     installation_scope: str = DEFAULT_INSTALLATION_SCOPE
@@ -51,6 +58,7 @@ class UserSettingsEntity:
     language: str = DEFAULT_LANGUAGE
     architecture_filter:str=DEFAULT_ARCHITECTURE_FILTER
     show_features_at_startup: bool = DEFAULT_SHOW_FEATURES_AT_STARTUP
+    default_page: str = DEFAULT_DEFAULT_PAGE
 
     # Resolved by the app at startup from the real system locale (see
     # main.py, which has access to GLib.get_language_names() — the only
@@ -71,6 +79,7 @@ class UserSettingsEntity:
         self.language = self.DEFAULT_LANGUAGE
         self.architecture_filter= self.DEFAULT_ARCHITECTURE_FILTER
         self.show_features_at_startup = self.DEFAULT_SHOW_FEATURES_AT_STARTUP
+        self.default_page = self.DEFAULT_DEFAULT_PAGE
 
     def load(self, raw_obj: object):
         # Tolerate missing keys (settings written by an older version):
@@ -96,6 +105,13 @@ class UserSettingsEntity:
         if self.FIELD_SHOW_FEATURES_AT_STARTUP in raw_obj:
             self.show_features_at_startup = bool(raw_obj[self.FIELD_SHOW_FEATURES_AT_STARTUP])
 
+        default_page = raw_obj.get(self.FIELD_DEFAULT_PAGE, self.DEFAULT_DEFAULT_PAGE)
+        self.default_page = (
+            default_page
+            if default_page in self.get_default_page_choice_list()
+            else self.DEFAULT_DEFAULT_PAGE
+        )
+
     def is_user_scope(self) -> bool:
         if self.installation_scope == self.INSTALLATION_USER_SCOPE:
             return True
@@ -114,6 +130,7 @@ class UserSettingsEntity:
                 self.FIELD_LANGUAGE: self.language,
                 self.FIELD_ARCHITECTURE_FILTER:self.architecture_filter,
                 self.FIELD_SHOW_FEATURES_AT_STARTUP: self.show_features_at_startup,
+                self.FIELD_DEFAULT_PAGE: self.default_page,
             }
         )
 
@@ -128,6 +145,14 @@ class UserSettingsEntity:
 
     def get_theme_choice_list(self) -> list[str]:
         return [self.THEME_DARK, self.THEME_LIGHT, self.THEME_SYSTEM]
+
+    def get_default_page_choice_list(self) -> list[str]:
+        return [
+            self.DEFAULT_PAGE_HOME,
+            self.DEFAULT_PAGE_CATEGORIES,
+            self.DEFAULT_PAGE_BUNDLES,
+            self.DEFAULT_PAGE_INSTALLED,
+        ]
 
     def get_language_choice_list(self) -> list[str]:
         return [

@@ -2,12 +2,12 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 00:31+0100\n"
+"POT-Creation-Date: 2026-12-20 13:49+0100\n"
 "Language: pt_BR\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/infrastructure/api/flatpak_api.py:471
+#: src/infrastructure/api/flatpak_api.py:483
 msgid "The repository did not respond in time"
 msgstr "O repositório não respondeu a tempo"
 
@@ -44,7 +44,7 @@ msgstr "Selecione uma versão para fazer downgrade"
 #: src/infrastructure/ui/appstream/local_app_detail_page.py:166
 #: src/infrastructure/ui/appstream/local_app_detail_page.py:348
 #: src/infrastructure/ui/appstream_page.py:521
-#: src/infrastructure/ui/app_window.py:830
+#: src/infrastructure/ui/app_window.py:843
 #: src/infrastructure/ui/bundle_detail_page.py:289
 #: src/infrastructure/ui/home/updates_page.py:266
 #: src/infrastructure/ui/home/updates_page.py:322
@@ -138,7 +138,7 @@ msgstr "Substituir"
 
 #: src/infrastructure/ui/appstream/forge_flatpak_dialog.py:19
 #: src/infrastructure/ui/appstream/forge_flatpak_dialog.py:89
-#: src/infrastructure/ui/app_window.py:187
+#: src/infrastructure/ui/app_window.py:188
 msgid "Error"
 msgstr "Erro"
 
@@ -216,7 +216,7 @@ msgstr "Este repositório suporta apenas este escopo"
 
 #: src/infrastructure/ui/appstream/install_progress_dialog.py:13
 #: src/infrastructure/ui/home/pending_list_page.py:90
-#: src/infrastructure/ui/home/pending_list_page.py:352
+#: src/infrastructure/ui/home/pending_list_page.py:353
 msgid "Installing…"
 msgstr "Instalando…"
 
@@ -261,7 +261,7 @@ msgstr "Carregar mais releases"
 
 #: src/infrastructure/ui/appstream/local_app_detail_page.py:211
 #: src/infrastructure/ui/appstream/local_app_detail_page.py:223
-#: src/infrastructure/ui/app_window.py:134
+#: src/infrastructure/ui/app_window.py:135
 #: src/infrastructure/ui/shared/installed_list_shared.py:181
 msgid "Loading…"
 msgstr "Carregando…"
@@ -275,7 +275,8 @@ msgid "No description"
 msgstr "Sem descrição"
 
 #: src/infrastructure/ui/appstream/local_app_detail_page.py:263
-#: src/infrastructure/ui/app_window.py:357
+#: src/infrastructure/ui/app_window.py:368
+#: src/infrastructure/ui/menu/parameters_dialog.py:141
 #: src/infrastructure/ui/shared/app_list_grid_shared.py:130
 #: src/infrastructure/ui/shared/app_list_line_shared.py:130
 msgid "Installed"
@@ -366,11 +367,11 @@ msgstr "Capturas de Tela"
 msgid "Release History"
 msgstr "Histórico de Versões"
 
-#: src/infrastructure/ui/app_window.py:167
+#: src/infrastructure/ui/app_window.py:168
 msgid "Setup failed"
 msgstr "Falha na configuração"
 
-#: src/infrastructure/ui/app_window.py:178
+#: src/infrastructure/ui/app_window.py:179
 msgid "Restart"
 msgstr "Reiniciar"
 
@@ -379,136 +380,139 @@ msgid "Finishing setup — syncing catalog and icons…"
 msgstr "Finalizando a configuração — sincronizando catálogo e ícones…"
 
 # --- Navigation / window ---
-#: src/infrastructure/ui/app_window.py:268
+#: src/infrastructure/ui/app_window.py:276
 msgid "Easy flatpak"
 msgstr "Easy flatpak"
 
-#: src/infrastructure/ui/app_window.py:277
+#: src/infrastructure/ui/app_window.py:285
 #: src/infrastructure/ui/menu/parameters_dialog.py:32
 msgid "Parameters"
 msgstr "Parâmetros"
 
-#: src/infrastructure/ui/app_window.py:278
-#: src/infrastructure/ui/app_window.py:645
+#: src/infrastructure/ui/app_window.py:286
+#: src/infrastructure/ui/app_window.py:658
 #: src/infrastructure/ui/home/installed_page.py:79
 #: src/infrastructure/ui/home/installed_page.py:82
 #: src/infrastructure/ui/menu/import_dialog.py:17
 msgid "Import"
 msgstr "Importar"
 
-#: src/infrastructure/ui/app_window.py:279
-#: src/infrastructure/ui/app_window.py:744
+#: src/infrastructure/ui/app_window.py:287
+#: src/infrastructure/ui/app_window.py:757
 #: src/infrastructure/ui/home/installed_page.py:89
 #: src/infrastructure/ui/home/installed_page.py:92
 msgid "Export"
 msgstr "Exportar"
 
-#: src/infrastructure/ui/app_window.py:280
-#: src/infrastructure/ui/app_window.py:627
+#: src/infrastructure/ui/app_window.py:288
+#: src/infrastructure/ui/app_window.py:640
 #: src/infrastructure/ui/home/installed_page.py:99
 #: src/infrastructure/ui/home/installed_page.py:102
 #: src/infrastructure/ui/home/installed_page.py:125
 msgid "Install local Flatpak"
 msgstr "Instalar Flatpak local"
 
-#: src/infrastructure/ui/app_window.py:281
+#: src/infrastructure/ui/app_window.py:289
 #: src/infrastructure/ui/menu/tools_dialog.py:18
 msgid "Tools"
 msgstr "Ferramentas"
 
-#: src/infrastructure/ui/app_window.py:283
+#: src/infrastructure/ui/app_window.py:291
 #: src/infrastructure/ui/menu/features_dialog.py:23
 msgid "Features"
 msgstr "Recursos"
 
-#: src/infrastructure/ui/app_window.py:284
+#: src/infrastructure/ui/app_window.py:292
 msgid "About"
 msgstr "Sobre"
 
-#: src/infrastructure/ui/app_window.py:328
+#: src/infrastructure/ui/app_window.py:339
+#: src/infrastructure/ui/menu/parameters_dialog.py:138
 msgid "Home"
 msgstr "Início"
 
-#: src/infrastructure/ui/app_window.py:336
+#: src/infrastructure/ui/app_window.py:347
 #: src/infrastructure/ui/menu/features_dialog.py:38
+#: src/infrastructure/ui/menu/parameters_dialog.py:139
 msgid "Categories"
 msgstr "Categorias"
 
-#: src/infrastructure/ui/app_window.py:343
+#: src/infrastructure/ui/app_window.py:354
 #: src/infrastructure/ui/menu/features_dialog.py:45
+#: src/infrastructure/ui/menu/parameters_dialog.py:140
 msgid "Bundles"
 msgstr "Pacotes"
 
-#: src/infrastructure/ui/app_window.py:377
+#: src/infrastructure/ui/app_window.py:388
 #: src/infrastructure/ui/menu/features_dialog.py:73
 msgid "Updates"
 msgstr "Atualizações"
 
-#: src/infrastructure/ui/app_window.py:406
+#: src/infrastructure/ui/app_window.py:417
 msgid "Pending"
 msgstr "Pendente"
 
-#: src/infrastructure/ui/app_window.py:436
+#: src/infrastructure/ui/app_window.py:447
 #, python-brace-format
 msgid "{name} is installing — track progress in Pending"
 msgstr "{name} está sendo instalado — acompanhe o progresso em Pendente"
 
-#: src/infrastructure/ui/app_window.py:478
+#: src/infrastructure/ui/app_window.py:491
 msgid "New"
 msgstr "Novidade"
 
-#: src/infrastructure/ui/app_window.py:479
+#: src/infrastructure/ui/app_window.py:492
 msgid "Updated"
 msgstr "Atualizado"
 
 # --- Home sections ---
-#: src/infrastructure/ui/app_window.py:480
+#: src/infrastructure/ui/app_window.py:493
 msgid "Trending"
 msgstr "Em alta"
 
-#: src/infrastructure/ui/app_window.py:481
+#: src/infrastructure/ui/app_window.py:494
 msgid "Popular"
 msgstr "Popular"
 
-#: src/infrastructure/ui/app_window.py:629
+#: src/infrastructure/ui/app_window.py:642
 #: src/infrastructure/ui/home/installed_page.py:127
 msgid "Flatpak files"
 msgstr "Arquivos Flatpak"
 
-#: src/infrastructure/ui/app_window.py:664
+#: src/infrastructure/ui/app_window.py:677
 #, python-brace-format
 msgid "Invalid import file: {error}"
 msgstr "Arquivo de importação inválido: {error}"
 
-#: src/infrastructure/ui/app_window.py:669
+#: src/infrastructure/ui/app_window.py:682
 msgid "Nothing to import"
 msgstr "Nada para importar"
 
-#: src/infrastructure/ui/app_window.py:701
+#: src/infrastructure/ui/app_window.py:714
 #, python-brace-format
 msgid "Import failed: {error}"
 msgstr "Falha na importação: {error}"
 
-#: src/infrastructure/ui/app_window.py:775
+#: src/infrastructure/ui/app_window.py:788
 #, python-brace-format
 msgid "Export failed: {error}"
 msgstr "Falha na exportação: {error}"
 
-#: src/infrastructure/ui/app_window.py:781
+#: src/infrastructure/ui/app_window.py:794
 msgid "Export saved"
 msgstr "Exportação salva"
 
-#: src/infrastructure/ui/app_window.py:824
+#: src/infrastructure/ui/app_window.py:837
 msgid "Processes still running"
 msgstr "Processos em execução"
 
-#: src/infrastructure/ui/app_window.py:827
+#: src/infrastructure/ui/app_window.py:840
 msgid ""
 "Some installations are still in progress. Are you sure you want to close?"
 msgstr ""
 "Algumas instalações ainda estão em andamento. Tem certeza que quer fechar?"
 
-#: src/infrastructure/ui/app_window.py:831
+#: src/infrastructure/ui/app_window.py:844
 msgid "Close anyway"
 msgstr "Fechar mesmo assim"
 
@@ -534,7 +538,7 @@ msgstr "Já instalado"
 
 #: src/infrastructure/ui/bundle_detail_page.py:192
 #: src/infrastructure/ui/home/pending_list_page.py:222
-#: src/infrastructure/ui/home/pending_list_page.py:357
+#: src/infrastructure/ui/home/pending_list_page.py:358
 msgid "Done"
 msgstr "Concluído"
 
@@ -573,7 +577,7 @@ msgid "Hide output"
 msgstr "Ocultar saída"
 
 #: src/infrastructure/ui/home/pending_list_page.py:226
-#: src/infrastructure/ui/home/pending_list_page.py:362
+#: src/infrastructure/ui/home/pending_list_page.py:363
 msgid "Failed"
 msgstr "Falhou"
 
@@ -835,10 +839,9 @@ msgstr "Repositórios e parâmetros"
 #: src/infrastructure/ui/menu/features_dialog.py:102
 msgid ""
 "Choose user or system installation, filter by CPU architecture, add custom "
-"Flatpak repositories, change the theme and the language."
-msgstr ""
-"Escolha instalação de usuário ou de sistema, filtre por arquitetura de CPU, "
-"adicione repositórios Flatpak personalizados, mude o tema e o idioma."
+"Flatpak repositories, change the theme, the language and the page shown at "
+"startup."
+msgstr "Escolha a instalação de usuário ou de sistema, filtre por arquitetura de CPU, adicione repositórios Flatpak personalizados, altere o tema, o idioma e a página exibida ao iniciar."
 
 #: src/infrastructure/ui/menu/features_dialog.py:103
 msgid "Menu › Parameters"
@@ -980,7 +983,7 @@ msgid "Edit repository"
 msgstr "Editar repositório"
 
 #: src/infrastructure/ui/menu/flatpak_repo_dialog.py:255
-#: src/infrastructure/ui/menu/parameters_dialog.py:140
+#: src/infrastructure/ui/menu/parameters_dialog.py:162
 msgid "Save"
 msgstr "Salvar"
 
@@ -1083,11 +1086,19 @@ msgstr "Tema"
 msgid "Language"
 msgstr "Idioma"
 
-#: src/infrastructure/ui/menu/parameters_dialog.py:155
+#: src/infrastructure/ui/menu/parameters_dialog.py:145
+msgid "Default page"
+msgstr "Página padrão"
+
+#: src/infrastructure/ui/menu/parameters_dialog.py:146
+msgid "Page shown when the application starts"
+msgstr "Página exibida ao iniciar o aplicativo"
+
+#: src/infrastructure/ui/menu/parameters_dialog.py:177
 msgid "Release cache reset — checking for updates again"
 msgstr "Cache de releases redefinido — verificando atualizações novamente"
 
-#: src/infrastructure/ui/menu/parameters_dialog.py:186
+#: src/infrastructure/ui/menu/parameters_dialog.py:212
 msgid "Updating application database…"
 msgstr "Atualizando o banco de dados de aplicativos…"
 
@@ -1314,6 +1325,13 @@ msgstr "romeno"
 
 msgid "german"
 msgstr "alemão"
+
+#~ msgid ""
+#~ "Choose user or system installation, filter by CPU architecture, add "
+#~ "custom Flatpak repositories, change the theme and the language."
+#~ msgstr ""
+#~ "Escolha instalação de usuário ou de sistema, filtre por arquitetura de "
+#~ "CPU, adicione repositórios Flatpak personalizados, mude o tema e o idioma."
 
 #~ msgid "Link to GitHub project"
 #~ msgstr "Vincular a um projeto do GitHub"

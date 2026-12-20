@@ -69,8 +69,18 @@ class SyncDatabaseFromApiUc:
                 todo.append((app["icon"], path))
         self._log(f"icons to download: {len(todo)}")
         with ThreadPoolExecutor(self._workers) as pool:
-            results = list(pool.map(lambda t: self._system_api.download_remote_file_to(*t), todo))
+            results = list(pool.map(lambda t: self._download_icon(*t), todo))
         return sum(1 for r in results if r)
+
+    def _download_icon(self, url: str, path: str) -> bool:
+        """Only touches an existing icon when its image really changed, so a
+        refresh doesn't rewrite every tracked PNG in git."""
+        if not self._system_api.file_exists(path):
+            return self._system_api.download_remote_file_to(url, path)
+        new_path = f"{path}.new"
+        if not self._system_api.download_remote_file_to(url, new_path):
+            return False
+        return self._system_api.replace_file_if_changed(new_path, path)
 
     def get_removed_app_id_list(self, api_app_id_list: list[str]) -> list[str]:
         api_ids = {i.lower() for i in api_app_id_list}

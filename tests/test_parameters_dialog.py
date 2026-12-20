@@ -24,6 +24,10 @@ def make_stub(selected_language_index, current_language="en"):
     stub._theme_row.get_selected_item.return_value = mock.Mock(
         get_string=mock.Mock(return_value="default")
     )
+    stub._settings.get_default_page_choice_list.return_value = [
+        "home", "categories", "bundles", "installed"
+    ]
+    stub._default_page_row.get_selected.return_value = 2
     stub._settings.get_language_choice_list.return_value = ["en", "fr"]
     stub._language_row.get_selected.return_value = selected_language_index
     stub._settings.language = current_language
@@ -60,6 +64,7 @@ class OnSaveTest(unittest.TestCase):
             ParametersDialog._on_save(stub, None)
         stub._user_settings_api.save.assert_called_once()
         self.assertEqual(stub._settings.language, "fr")
+        self.assertEqual(stub._settings.default_page, "bundles")
 
 
 class SyncLanguageChangeTest(unittest.TestCase):

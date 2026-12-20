@@ -3,6 +3,7 @@ from domain.UseCase.export_uc import ExportUc
 from domain.UseCase.import_uc import ImportUc
 from domain.UseCase.get_home_content_uc import GetHomeContentUC
 from domain.entity.application_version_entity import ApplicationVersionEntity
+from domain.entity.user_settings_entity import UserSettingsEntity
 import gi
 from infrastructure.api.flathub_api import FlathubApi
 from infrastructure.api.system_api import SystemApi
@@ -194,8 +195,6 @@ class MainWindow(Adw.ApplicationWindow):
         return GLib.SOURCE_REMOVE
 
     def _on_init_done(self):
-        from domain.entity.user_settings_entity import UserSettingsEntity
-
         settings = UserSettingsEntity()
         style_manager = Adw.StyleManager.get_default()
         if settings.use_theme_dark():
@@ -461,6 +460,8 @@ class MainWindow(Adw.ApplicationWindow):
         search_button.connect(
             "clicked", self._on_search_button_clicked, appstream_repository
         )
+
+        view_stack.set_visible_child_name(UserSettingsEntity().default_page)
 
         toolbar_view.set_content(view_stack)
 

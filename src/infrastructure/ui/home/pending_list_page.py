@@ -314,8 +314,9 @@ class PendingPage(Gtk.Box):
                 ).start()
 
     def _monitor_pid(self, pid: int, item: InstallQueueItem, api: FlatpakApi):
-        while api.is_pid_running(pid):
-            time.sleep(_EXTERNAL_POLL_SECONDS)
+        if not api.wait_pid_exit(pid):
+            while api.is_pid_running(pid):
+                time.sleep(_EXTERNAL_POLL_SECONDS)
         GLib.idle_add(item.set_status, "done")
 
     def _on_item_status(self, _item, _status):
