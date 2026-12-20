@@ -151,11 +151,10 @@ def _make_installed_row(
                 return
             uninstall_btn.set_sensitive(False)
             uninstall_btn.set_label(_("Please wait…"))
+            delete_data = delete_toggle.get_active()
 
             def run_uninstall():
-                FlatpakApi().uninstall_by_id(
-                    app.id, delete_data=delete_toggle.get_active()
-                )
+                FlatpakApi().uninstall_by_id(app.id, delete_data=delete_data)
                 result = FlatpakApi().get_info_by_id(app.id)
                 if result.returncode != 0:  # non-zero = app no longer found = success
                     app_state.needs_updates_refresh = True
@@ -198,10 +197,16 @@ def _make_installed_row(
                     queue_item = InstallQueueService().enqueue(app.id, app.getName())
 
                     def run():
-                        run_streamed(
-                            FlatpakApi().get_downgrade_call(app.id, commit, f"--{scope}"),
+                        api = FlatpakApi()
+                        returncode = run_streamed(
+                            api.get_downgrade_call(app.id, commit, f"--{scope}"),
                             queue_item,
                         )
+                        # The installed commit changed: the cached history is stale.
+                        api.invalidate_history_cache(app.id)
+                        # Pin only once the downgrade really succeeded.
+                        if returncode == 0:
+                            api.apply_pin_after_downgrade(app.id, commit)
 
                     threading.Thread(target=run, daemon=True).start()
 

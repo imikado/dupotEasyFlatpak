@@ -107,7 +107,9 @@ class FlatpakApiContract:
         pass
 
     @abstractmethod
-    def get_remote_app_list(self, flatpakRepoId: str) -> list[RemoteFlatpakAppEntity]:
+    def get_remote_app_list(
+        self, flatpakRepoId: str, scope: str = "--user"
+    ) -> list[RemoteFlatpakAppEntity]:
         pass
 
     @abstractmethod
@@ -120,6 +122,14 @@ class FlatpakApiContract:
 
     @abstractmethod
     def get_downgrade_call(self, app_id: str, commit: str, *flags) -> list:
+        pass
+
+    @abstractmethod
+    def apply_pin_after_downgrade(self, app_id: str, commit: str) -> None:
+        pass
+
+    @abstractmethod
+    def invalidate_history_cache(self, app_id: str | None = None) -> None:
         pass
 
     @abstractmethod

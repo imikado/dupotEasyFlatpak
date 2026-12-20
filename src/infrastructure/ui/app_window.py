@@ -68,6 +68,17 @@ def _register_home_css(display):
     _home_css_displays.add(display)
 
 
+def should_defer_flatpak_open(init_done: bool, pending_flatpak_list=()) -> bool:
+    """True when a .flatpak file must be queued instead of opened right now.
+
+    Opening is deferred while the window is still initialising (the loading
+    page is already pushed, so the navigation stack looks "ready" but
+    _on_init_done is about to rebuild it) or when other files are already
+    waiting (keeps the opening order).
+    """
+    return (not init_done) or bool(pending_flatpak_list)
+
+
 class MainWindow(Adw.ApplicationWindow):
 
     def __init__(self, *args, init_fn=None, background_sync_fn=None, **kwargs):
@@ -75,7 +86,8 @@ class MainWindow(Adw.ApplicationWindow):
 
         self.set_title("Easy flatpak")
         self.set_default_size(*((1000, 800) if is_screenshot_mode() else (1100, 800)))
-        self._pending_flatpak = None
+        self._pending_flatpak_list: list[str] = []
+        self._init_done = False
         self._background_sync_fn = background_sync_fn
 
         self._toast_overlay = Adw.ToastOverlay()
@@ -102,6 +114,7 @@ class MainWindow(Adw.ApplicationWindow):
                 ).start(),
             )
         else:
+            self._init_done = True
             self._build_home()
 
     def _show_loading(self):
@@ -196,9 +209,13 @@ class MainWindow(Adw.ApplicationWindow):
         if stack.get_n_items() > 0:
             self.navigation_view.pop_to_page(stack.get_item(0))
             self.navigation_view.replace([self._create_home_page()])
-        if self._pending_flatpak:
-            self.open_flatpak_file(self._pending_flatpak)
-            self._pending_flatpak = None
+        # Set only after the home page is rebuilt, so a file opened from now
+        # on lands on the final navigation stack.
+        self._init_done = True
+        if self._pending_flatpak_list:
+            pending, self._pending_flatpak_list = self._pending_flatpak_list, []
+            for path in pending:
+                self.open_flatpak_file(path)
         elif is_screenshot_mode():
             ScreenshotService(self).start()
             return
@@ -236,13 +253,21 @@ class MainWindow(Adw.ApplicationWindow):
             self._sync_toast.dismiss()
             self._sync_toast = None
 
-        # Refresh the home page in place so freshly-synced trending/popular/
-        # apps-of-the-week lists show up — but only if the user is still
-        # sitting on it; don't yank them back from wherever they navigated.
-        stack = self.navigation_view.get_navigation_stack()
-        if stack.get_n_items() == 1:
-            self.navigation_view.replace([self._create_home_page()])
+        # Only the "Home" tab shows freshly-synced lists (trending/popular/
+        # apps-of-the-week): swap its content in place. Rebuilding the whole
+        # page would recreate UpdatesPage (3 more flatpak calls) and leave a
+        # running update refreshing a detached page.
+        self._refresh_home_tab()
         return GLib.SOURCE_REMOVE
+
+    def _refresh_home_tab(self):
+        container = getattr(self, "_home_tab_container", None)
+        if container is None:
+            return
+        child = container.get_first_child()
+        if child is not None:
+            container.remove(child)
+        container.append(self._build_home_page(AppstreamRepository()))
 
     def _build_home(self):
         home_page = self._create_home_page()
@@ -305,9 +330,12 @@ class MainWindow(Adw.ApplicationWindow):
         header_bar.set_title_widget(view_switcher)
 
         # Home page content
-        home_box = self._build_home_page(appstream_repository)
+        # Stable container: _refresh_home_tab swaps its child after a sync.
+        home_container = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        home_container.append(self._build_home_page(appstream_repository))
+        self._home_tab_container = home_container
         view_stack.add_titled_with_icon(
-            home_box,
+            home_container,
             "home",
             _("Home"),
             IconsShared().find_icon_name_available(IconsShared.ICON_HOME),
@@ -676,6 +704,19 @@ class MainWindow(Adw.ApplicationWindow):
         ).start()
 
     def _do_import(self, import_uc, import_list, selected_ids):
+        try:
+            self._do_import_unsafe(import_uc, import_list, selected_ids)
+        except Exception as e:
+            import traceback
+
+            traceback.print_exc()
+            GLib.idle_add(self._on_thread_error, _("Import failed: {error}"), str(e))
+
+    def _on_thread_error(self, template: str, error: str):
+        self._toast_overlay.add_toast(Adw.Toast.new(template.format(error=error)))
+        return GLib.SOURCE_REMOVE
+
+    def _do_import_unsafe(self, import_uc, import_list, selected_ids):
         filtered = import_uc.get_filtered_list(import_list, selected_ids)
 
         # Apps exported with a source_url have no repo of ours — they were
@@ -730,13 +771,21 @@ class MainWindow(Adw.ApplicationWindow):
         threading.Thread(target=self._do_export, args=(path,), daemon=True).start()
 
     def _do_export(self, path):
+        try:
+            flatpak_api = FlatpakApi()
+            recipe_repo = RecipeRepository()
+            system_api = SystemApi()
 
-        flatpak_api = FlatpakApi()
-        recipe_repo = RecipeRepository()
-        system_api = SystemApi()
+            export_uc = ExportUc(
+                system_api, flatpak_api, recipe_repo, AppstreamRepository()
+            )
+            export_uc.export(path)
+        except Exception as e:
+            import traceback
 
-        export_uc = ExportUc(system_api, flatpak_api, recipe_repo, AppstreamRepository())
-        export_uc.export(path)
+            traceback.print_exc()
+            GLib.idle_add(self._on_thread_error, _("Export failed: {error}"), str(e))
+            return
 
         GLib.idle_add(self._on_export_done)
 
@@ -815,6 +864,12 @@ class AppWindow(Adw.Application):
         self._background_sync_fn = background_sync_fn
 
     def do_activate(self):
+        win = self._find_main_window()
+        if win is not None:
+            # Already running: just bring it to front instead of building a
+            # 2nd window (and re-running init_fn / network sync).
+            win.present()
+            return
         self._register_bundled_icons()
         win = MainWindow(
             application=self,
@@ -822,6 +877,15 @@ class AppWindow(Adw.Application):
             background_sync_fn=self._background_sync_fn,
         )
         win.present()
+
+    def _find_main_window(self):
+        active = self.get_active_window()
+        if isinstance(active, MainWindow):
+            return active
+        for w in self.get_windows():
+            if isinstance(w, MainWindow):
+                return w
+        return None
 
     def _register_bundled_icons(self):
         import os
@@ -835,17 +899,13 @@ class AppWindow(Adw.Application):
 
     def do_open(self, files, n_files, hint):
         self.activate()
-        win = self.get_active_window()
-        if not isinstance(win, MainWindow):
+        win = self._find_main_window()
+        if win is None:
             return
         for f in files:
             path = f.get_path()
             if path and path.endswith(".flatpak"):
-                if (
-                    win._pending_flatpak is not None
-                    or not win.navigation_view.get_visible_page()
-                ):
-                    win._pending_flatpak = path
+                if should_defer_flatpak_open(win._init_done, win._pending_flatpak_list):
+                    win._pending_flatpak_list.append(path)
                 else:
                     win.open_flatpak_file(path)
-                break

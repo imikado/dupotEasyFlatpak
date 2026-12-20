@@ -12,6 +12,7 @@ from domain.conf.path_conf import PathConf
 from domain.contract.api_cache_repository_contract import ApiCacheRepositoryContract
 from domain.entity.application_version_entity import ApplicationVersionEntity
 from domain.entity.user_settings_entity import UserSettingsEntity
+from infrastructure.api.database_api import DatabaseApi
 from infrastructure.api.flathub_api import FlathubApi
 from infrastructure.api.flatpak_api import FlatpakApi
 from infrastructure.api.oci_api import OciApi
@@ -249,6 +250,10 @@ def main():
             # everywhere until this caught up in the background.
             set_status(_("Copying app icons…"))
             system_api.copy_dir(path_conf.get_asset_icons_path(), data_path)
+
+            # The DB file is about to be overwritten: drop the open singleton
+            # connection first so it doesn't read a replaced file.
+            DatabaseApi.reset_instance()
 
             for path_to_copy_loop in file_path_to_copy_list:
                 system_api.copy_file(

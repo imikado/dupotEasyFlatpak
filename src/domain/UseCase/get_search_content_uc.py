@@ -3,6 +3,7 @@ from domain.contract.appstream_repository_contract import AppstreamRepositoryCon
 from domain.contract.flathub_api_contract import FlathubApiContract
 from domain.contract.system_api_contract import SystemApiContract
 from domain.entity.appstream_short_entity import AppstreamShortEntity
+from domain.entity.user_settings_entity import UserSettingsEntity
 
 
 class GetSearchContentUc:
@@ -30,10 +31,19 @@ class GetSearchContentUc:
         if not raw_hits:
             return []
 
+        # Arch filter: hide hits not built for the selected architecture.
+        arch = UserSettingsEntity().get_architecture_filter_arch()
+        if arch:
+            raw_hits = [
+                h for h in raw_hits
+                if not h.get("arches") or arch in h.get("arches")
+            ]
+
         ids = [h["app_id"] for h in raw_hits]
+        # Unfiltered lookup: a row hidden by the arch filter still exists
+        # and would violate the PK on insert.
         already_in_db = {
-            e.id.lower()
-            for e in self._appstream_repository.get_list_by_id_list(ids)
+            i.lower() for i in self._appstream_repository.get_existing_id_list(ids)
         }
 
         icons_path = PathConf().get_icons_path()

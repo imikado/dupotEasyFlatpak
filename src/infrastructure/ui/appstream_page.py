@@ -3,6 +3,7 @@ import threading
 import urllib.request
 import weakref
 from domain.UseCase.get_recipe_content_uc import GetRecipeContentUc
+from domain.service.appstream_merge import merge_summary_into_appstream
 import gi
 from infrastructure.api.flathub_api import FlathubApi
 from infrastructure.api.flatpak_api import FlatpakApi
@@ -107,7 +108,13 @@ class AppstreamPage(Adw.NavigationPage):
 
             def _fetch_and_update():
                 try:
-                    raw_obj = FlathubApi().get_appstream_by_id(app.id)
+                    flathub_api = FlathubApi()
+                    raw_obj = flathub_api.get_appstream_by_id(app.id)
+                    if raw_obj:
+                        # /appstream has no sizes/arches — they come from /summary.
+                        raw_obj = merge_summary_into_appstream(
+                            raw_obj, flathub_api.get_summary_by_id(app.id)
+                        )
                     AppstreamRepository().update_from_raw_object_with_id(
                         app.id, raw_obj
                     )
@@ -650,10 +657,16 @@ class AppstreamPage(Adw.NavigationPage):
                 GLib.idle_add(self._navigate_home)
 
                 def run():
-                    run_streamed(
-                        FlatpakApi().get_downgrade_call(app_id, commit, *flags),
+                    api = FlatpakApi()
+                    returncode = run_streamed(
+                        api.get_downgrade_call(app_id, commit, *flags),
                         queue_item,
                     )
+                    # The installed commit changed: the cached history is stale.
+                    api.invalidate_history_cache(app_id)
+                    # Pin only once the downgrade really succeeded.
+                    if returncode == 0:
+                        api.apply_pin_after_downgrade(app_id, commit)
 
                 threading.Thread(target=run, daemon=True).start()
 

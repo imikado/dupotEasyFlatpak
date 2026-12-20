@@ -28,6 +28,15 @@ _BRACKET_RE = re.compile(r'\[[^\]]*\]')
 _EXTERNAL_POLL_SECONDS = 5
 
 
+def classify_line(clean: str) -> str:
+    """Classify a cleaned output line as "progress", "action" or "log"."""
+    if _PROGRESS_RE.search(clean):
+        return "progress"
+    if _ACTION_RE.match(clean):
+        return "action"
+    return "log"
+
+
 class PendingOutputPage(Adw.NavigationPage):
 
     def __init__(self, item: InstallQueueItem):
@@ -158,8 +167,14 @@ class PendingOutputPage(Adw.NavigationPage):
         if not clean:
             return
 
-        m = _PROGRESS_RE.search(clean)
-        if m:
+        if self._item.show_output_default:
+            # Output-only item: the progress bar is hidden, so every line is log.
+            self._append_log(line)
+            return
+
+        kind = classify_line(clean)
+        if kind == "progress":
+            m = _PROGRESS_RE.search(clean)
             # Never override _last_action here: a combined "Installation... 71% ..."
             # line would clobber the more specific "Updating 1/8" set below.
             self._update_progress(
@@ -168,7 +183,7 @@ class PendingOutputPage(Adw.NavigationPage):
                 m.group(3),
                 self._last_action,
             )
-        elif _ACTION_RE.match(clean):
+        elif kind == "action":
             # Pure action announcement ("Updating 1/8...") with no percentage yet —
             # store it so the next bare-percentage line can use it; skip the log.
             self._last_action = self._parse_action(clean)

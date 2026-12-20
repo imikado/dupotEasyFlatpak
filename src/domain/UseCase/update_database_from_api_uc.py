@@ -8,6 +8,7 @@ from domain.contract.oci_api_contract import OciApiContract
 from domain.contract.system_api_contract import SystemApiContract
 from domain.entity.api_cache_entity import ApiCacheEntity
 from domain.entity.flatpakrepo_entity import FlatpakRepoEntity
+from domain.service.appstream_merge import merge_summary_into_appstream
 
 
 class UpdateDatabaseFromApiUc:
@@ -88,11 +89,12 @@ class UpdateDatabaseFromApiUc:
 
         app_id_list_already_stored = []
 
-        appstream_list_already_stored = self._appstream_repository.get_list_by_id_list(
+        # No architecture filter here: a row hidden from the UI by the arch
+        # filter still exists and would violate the PK on insert.
+        for stored_id_loop in self._appstream_repository.get_existing_id_list(
             app_id_to_check_in_db_list
-        )
-        for appstream_loop in appstream_list_already_stored:
-            app_id_list_already_stored.append(appstream_loop.id.lower())
+        ):
+            app_id_list_already_stored.append(stored_id_loop.lower())
 
         icons_path = PathConf().get_icons_path()
 
@@ -133,6 +135,9 @@ class UpdateDatabaseFromApiUc:
 
             detail = self._flathub_api.get_appstream_by_id(app_id_of_the_week_loop)
             if detail:
+                detail = merge_summary_into_appstream(
+                    detail, self._flathub_api.get_summary_by_id(app_id_of_the_week_loop)
+                )
                 self._appstream_repository.update_from_raw_object_with_id(
                     app_id_of_the_week_loop, detail
                 )
@@ -155,17 +160,18 @@ class UpdateDatabaseFromApiUc:
                 continue
 
             repo_url_by_id[repo_id_loop] = flatpak_repo_loop.getUrl()
-            remote_app_found_list = self._flatpak_api.get_remote_app_list(repo_id_loop)
+            remote_app_found_list = self._flatpak_api.get_remote_app_list(
+                repo_id_loop, self._get_remote_scope(flatpak_repo_loop)
+            )
             remote_app_list_by_repo_id[repo_id_loop] = remote_app_found_list
             for remote_app_loop in remote_app_found_list:
                 app_id_to_check_in_db_list.append(remote_app_loop.getId())
 
 
-        appstream_list_already_stored = self._appstream_repository.get_list_by_id_list(
+        for stored_id_loop in self._appstream_repository.get_existing_id_list(
             app_id_to_check_in_db_list
-        )
-        for appstream_loop in appstream_list_already_stored:
-            app_id_list_already_stored.append(appstream_loop.id.lower())
+        ):
+            app_id_list_already_stored.append(stored_id_loop.lower())
 
 
         for repo_id_loop, remote_app_found_list in remote_app_list_by_repo_id.items():
@@ -196,6 +202,17 @@ class UpdateDatabaseFromApiUc:
             )
             for bare_app_id_loop in bare_app_id_list:
                 self._try_enrich_from_oci(bare_app_id_loop, repo_id_loop, repo_url, is_new=False)
+
+    @staticmethod
+    def _get_remote_scope(flatpak_repo: FlatpakRepoEntity) -> str:
+        # Stored as "--user"/"--system"; anything else (e.g. "all", empty)
+        # falls back to --user, the scope repos are added under by default.
+        scope = (flatpak_repo.getScope() or "").strip()
+        if scope in ("--user", "--system"):
+            return scope
+        if scope in ("user", "system"):
+            return f"--{scope}"
+        return "--user"
 
     def _try_enrich_from_oci(self, app_id: str, repo_id: str, repo_url: str, is_new: bool = True) -> bool:
         # Only OCI-based repos (registries) embed appstream/icon data this

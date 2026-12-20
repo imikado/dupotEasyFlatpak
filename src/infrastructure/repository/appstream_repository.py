@@ -97,6 +97,7 @@ class AppstreamRepository(AppstreamRepositoryContract):
 
         rows = self._db.execute(
             f"SELECT id,lastUpdate FROM appstream  WHERE id IN ({placeholders})",
+            tuple(ids),
         )
         return rows
 
@@ -126,6 +127,27 @@ class AppstreamRepository(AppstreamRepositoryContract):
             )
             for row in rows
         ]
+
+    def get_existing_id_list(self, ids: list[str]) -> list[str]:
+        # "Already in DB" detection for the sync: deliberately no
+        # architecture filter (a row hidden by the filter still exists and
+        # would violate the PK on insert) and case-insensitive (callers
+        # compare ids with .lower()).
+        ids = list(ids)
+        if not ids:
+            return []
+        existing = []
+        # Stay under SQLite's bound-variable limit on large id lists.
+        chunk_size = 500
+        for start in range(0, len(ids), chunk_size):
+            chunk = ids[start:start + chunk_size]
+            placeholders = ",".join("?" * len(chunk))
+            rows = self._db.execute(
+                f"SELECT id FROM appstream WHERE id COLLATE NOCASE IN ({placeholders})",
+                tuple(chunk),
+            )
+            existing.extend(row["id"] for row in rows)
+        return existing
 
     def get_list_by_id_list_ordered(self, ids: list[str]) -> list[AppstreamShortEntity]:
         placeholders = ",".join("?" * len(ids))
@@ -310,10 +332,16 @@ class AppstreamRepository(AppstreamRepositoryContract):
         if isinstance(categories, str):
             categories = [categories]
 
+        # /appstream/{id} carries neither sizes nor arches (they come from
+        # /summary): when absent, keep what is already stored instead of
+        # overwriting with zeros / an empty list.
+        has_sizes = "download_size" in raw_obj or "installed_size" in raw_obj
+        has_arches = "arches" in raw_obj
+
         summary_obj={}
         summary_obj['download_size']=raw_obj.get('download_size',0)
         summary_obj['installed_size']=raw_obj.get('installed_size',0)
-        
+
         arche_list=raw_obj.get('arches',[])
 
         metadata_obj = {}
@@ -380,8 +408,8 @@ class AppstreamRepository(AppstreamRepositoryContract):
                 screenshotList = ?,
                 releaseObjList = ?,
                 lastUpdate = ?,
-                summaryObj=?,
-                archeList=?
+                summaryObj=COALESCE(?, summaryObj),
+                archeList=COALESCE(?, archeList)
             WHERE id = ?""",
             (
                 name,
@@ -396,8 +424,8 @@ class AppstreamRepository(AppstreamRepositoryContract):
                 json.dumps(screenshots),
                 json.dumps(releases),
                 last_update,
-                json.dumps(summary_obj),
-                json.dumps(arche_list),
+                json.dumps(summary_obj) if has_sizes else None,
+                json.dumps(arche_list) if has_arches else None,
                 id,
             ),
         )

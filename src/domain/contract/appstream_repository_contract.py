@@ -26,6 +26,10 @@ class AppstreamRepositoryContract(ABC):
         pass
 
     @abstractmethod
+    def get_existing_id_list(self, ids: list[str]) -> list[str]:
+        pass
+
+    @abstractmethod
     def get_list_by_id_list_ordered(self, ids: list[str]) -> list[AppstreamShortEntity]:
         pass
 

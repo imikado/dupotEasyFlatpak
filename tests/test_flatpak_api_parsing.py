@@ -220,11 +220,15 @@ class DowngradePinningTest(unittest.TestCase):
     def test_downgrade_to_older_commit_pins(self):
         call = self.api.get_downgrade_call("org.test.App", "older222", "--user")
         self.assertIn("--commit=older222", call)
+        self.assertFalse(PinnedAppsRepository().has_id("org.test.App"))
+        self.api.apply_pin_after_downgrade("org.test.App", "older222")
         self.assertTrue(PinnedAppsRepository().has_id("org.test.App"))
 
     def test_downgrade_to_latest_unpins(self):
         PinnedAppsRepository().insert_or_update("org.test.App", "older222")
         self.api.get_downgrade_call("org.test.App", "latest111", "--user")
+        self.assertTrue(PinnedAppsRepository().has_id("org.test.App"))
+        self.api.apply_pin_after_downgrade("org.test.App", "latest111")
         self.assertFalse(PinnedAppsRepository().has_id("org.test.App"))
 
     def test_system_scope_uses_pkexec(self):

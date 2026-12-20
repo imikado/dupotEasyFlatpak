@@ -34,7 +34,7 @@ class ExportUc:
         # would just fail. Tell them apart from normally-tracked apps so
         # each can be exported the right way (or skipped).
         known_ids = {
-            a.id.lower() for a in self._appstream_repository.get_list_by_id_list(app_ids)
+            i.lower() for i in self._appstream_repository.get_existing_id_list(app_ids)
         }
         local_apps_by_id = {
             local_app.id.lower(): local_app

@@ -91,5 +91,16 @@ class DatabaseApi:
             self._connection.commit()
             return cursor.fetchall()
 
+    @classmethod
+    def reset_instance(cls):
+        # Closes the shared connection and forgets the singleton so the
+        # next DatabaseApi() reopens the (possibly replaced) database file.
+        with cls._instance_lock:
+            instance = cls._instance
+            if instance is not None:
+                with instance._lock:
+                    instance._connection.close()
+            cls._instance = None
+
     def close(self):
         self._connection.close()

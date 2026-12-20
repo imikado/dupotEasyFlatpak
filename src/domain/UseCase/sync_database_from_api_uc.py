@@ -4,6 +4,7 @@ from domain.conf.path_conf import PathConf
 from domain.contract.appstream_repository_contract import AppstreamRepositoryContract
 from domain.contract.flathub_api_contract import FlathubApiContract
 from domain.contract.system_api_contract import SystemApiContract
+from domain.service.appstream_merge import merge_summary_into_appstream
 
 
 class SyncDatabaseFromApiUc:
@@ -110,8 +111,4 @@ class SyncDatabaseFromApiUc:
                 yield result
 
     def enrich_appstream(self, appstream_obj: dict, summary_obj: dict | None) -> dict:
-        if summary_obj:
-            for field in ["download_size", "installed_size", "arches"]:
-                if summary_obj.get(field) not in (None, ""):
-                    appstream_obj[field] = summary_obj[field]
-        return appstream_obj
+        return merge_summary_into_appstream(appstream_obj, summary_obj)

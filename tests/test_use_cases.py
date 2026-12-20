@@ -110,9 +110,7 @@ class ExportUcTest(unittest.TestCase):
         flatpak_api.get_installation_scope.return_value = "user"
         flatpak_api.get_override_filesystems.return_value = ["home"]
         appstream_repo = mock.Mock()
-        appstream_repo.get_list_by_id_list.return_value = [
-            AppstreamShortEntity(i, i, "", "") for i in known_ids
-        ]
+        appstream_repo.get_existing_id_list.return_value = list(known_ids)
         ExportUc(SystemApi(), flatpak_api, mock.Mock(), appstream_repo).export(self.dest)
         with open(self.dest) as f:
             return json.load(f)
@@ -285,6 +283,49 @@ class SearchFromApiTest(unittest.TestCase):
         self.assertEqual([a.id for a in results], ["org.test.SearchHit"])
         self.assertIsNotNone(self.repo.get_by_id("org.test.SearchHit"))
         system_api.download_remote_file_to.assert_not_called()
+
+    def _hit(self, arches=None):
+        hit = {
+            "app_id": "org.test.SearchHit", "name": "Hit", "summary": "s",
+            "icon": "", "project_license": "GPL", "main_categories": "Game",
+            "developer_name": "d", "verification_verified": False,
+        }
+        if arches is not None:
+            hit["arches"] = arches
+        return hit
+
+    def _search_with_arch(self, arch, hits):
+        flathub = mock.Mock()
+        flathub.search_apps.return_value = hits
+        with mock.patch(
+            "domain.UseCase.get_search_content_uc.UserSettingsEntity"
+        ) as settings_cls:
+            settings_cls.return_value.get_architecture_filter_arch.return_value = arch
+            return GetSearchContentUc(self.repo, flathub).get_app_list_from_api("hit")
+
+    def test_arch_filter_hides_incompatible_hit(self):
+        self.assertEqual(self._search_with_arch("aarch64", [self._hit(["x86_64"])]), [])
+        self.assertIsNone(self.repo.get_by_id("org.test.SearchHit"))
+
+    def test_arch_filter_keeps_compatible_or_unknown_hit(self):
+        for arches in (["x86_64", "aarch64"], None):
+            results = self._search_with_arch("aarch64", [self._hit(arches)])
+            self.assertEqual([a.id for a in results], ["org.test.SearchHit"])
+
+    def test_hit_hidden_in_db_by_arch_filter_is_not_reinserted(self):
+        # Row exists but the arch filter hides it from get_list_by_id_list:
+        # the insert must not be attempted (PK violation).
+        self.repo.insert_from_raw_object(self._hit())
+        self.repo.update_from_raw_object_with_id(
+            "org.test.SearchHit", {**self._hit(), "arches": ["x86_64"]}
+        )
+        with mock.patch(
+            "infrastructure.repository.appstream_repository.UserSettingsEntity"
+        ) as repo_settings_cls:
+            repo_settings_cls.return_value.get_architecture_filter_arch.return_value = "aarch64"
+            self.assertEqual(self.repo.get_list_by_id_list(["org.test.SearchHit"]), [])
+            results = self._search_with_arch("aarch64", [self._hit()])
+        self.assertEqual([a.id for a in results], ["org.test.SearchHit"])
 
     def test_no_hits_returns_empty(self):
         flathub = mock.Mock()

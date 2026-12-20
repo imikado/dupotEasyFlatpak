@@ -1,6 +1,10 @@
 import os
 import threading
 
+from domain.UseCase.build_update_plan import (
+    build_update_plan,
+    should_unpin_after_update,
+)
 from domain.UseCase.get_update_list_uc import GetUpdateListUc
 from domain.entity.pinned_app_entity import PinnedAppEntity
 import gi
@@ -195,9 +199,8 @@ class UpdatesPage(Gtk.Box):
         self._refresh_groups_visibility()
 
         self._stack.set_visible_child_name("list")
-        self._action_bar.set_revealed(True)
-        self._update_btn.set_label(_("Update ({n})").format(n=len(items)))
-        self._select_all_btn.set_label(_("Deselect all"))
+        # Pinned rows start unchecked: count only the ticked ones.
+        self._refresh_action_bar()
         if self._on_loaded:
             self._on_loaded(len(items))
         return GLib.SOURCE_REMOVE
@@ -272,12 +275,22 @@ class UpdatesPage(Gtk.Box):
         if response != "confirm":
             return
 
+        plan = build_update_plan(
+            [item for item, _check in self._checkboxes],
+            getattr(self, "_pinned_app_id_list", []),
+        )
+
+        if not plan.global_update:
+            # `flatpak update` ignores our pins and would undo the downgrade
+            # of pinned apps: update the non-pinned items one by one instead.
+            if plan.items:
+                self._on_confirm_response(None, "confirm", plan.items)
+            return
+
         queue_service = InstallQueueService()
         flatpak_api = self._flatpak_api
         forge_items = [
-            item
-            for item, _check in self._checkboxes
-            if isinstance(item, ForgeUpdateAvailableEntity)
+            item for item in plan.items if isinstance(item, ForgeUpdateAvailableEntity)
         ]
         pending = {"count": 2 + len(forge_items)}
         for item in forge_items:
@@ -293,6 +306,7 @@ class UpdatesPage(Gtk.Box):
                 try:
                     run_streamed(command, qi)
                 finally:
+                    flatpak_api.invalidate_history_cache()
                     self._task_finished(pending)
 
             threading.Thread(target=_run, daemon=True).start()
@@ -361,13 +375,23 @@ class UpdatesPage(Gtk.Box):
         if not sequential:
             return
 
+        pinned_ids = list(getattr(self, "_pinned_app_id_list", []))
+
         def _run_all():
             for it, qi in sequential:
                 try:
-                    run_streamed(
+                    returncode = run_streamed(
                         flatpak_api.get_update_call(it.app_id, it.scope, it.branch),
                         qi,
                     )
+                    flatpak_api.invalidate_history_cache(it.app_id)
+                    # Voluntary update of a pinned app: release its pin, but
+                    # only once the update really succeeded.
+                    if should_unpin_after_update(it.app_id, returncode, pinned_ids):
+                        try:
+                            PinnedAppsRepository().delete(it.app_id)
+                        except Exception as e:
+                            print(f"Could not release pin of {it.app_id}: {e}")
                 except Exception as e:
                     # get_update_call failed before run_streamed could set
                     # the status — fail this item and go on with the next.

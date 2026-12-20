@@ -366,28 +366,43 @@ class FlatpakApi(FlatpakApiContract):
         return "user" if app_id in user_ids else "system"
 
     def get_downgrade_call(self, app_id: str, commit: str, *flags) -> list:
-        # history is newest-first, so history[0] is the latest available
-        # commit — "downgrading" to it just means going back to latest,
-        # so drop the pin instead of pinning to it.
+        # Pure command builder: the pin is written by apply_pin_after_downgrade
+        # once the command has succeeded.
+        args = ["update", f"--commit={commit}", *flags, app_id, "-y"]
+        if "--system" in flags:
+            return self._cmd_root(*args)
+        return self._cmd(*args)
+
+    def apply_pin_after_downgrade(self, app_id: str, commit: str) -> None:
+        """Record the pin of a successful downgrade. History is newest-first,
+        so history[0] is the latest available commit — "downgrading" to it just
+        means going back to latest, so drop the pin instead of pinning to it."""
+        # Callers invalidate the history cache (invalidate_history_cache)
+        # after the downgrade, so this reads a fresh history.
         history = self.get_history_list_by_id(app_id)
         if history and history[0].commit == commit:
             PinnedAppsRepository().delete(app_id)
         else:
             PinnedAppsRepository().insert_or_update(app_id, commit)
 
-        args = ["update", f"--commit={commit}", *flags, app_id, "-y"]
-        if "--system" in flags:
-            return self._cmd_root(*args)
-        return self._cmd(*args)
+    def invalidate_history_cache(self, app_id: str | None = None) -> None:
+        """Forget the cached remote history of `app_id`, or of every app."""
+        if app_id is None:
+            self._history_cache_by_id_list.clear()
+        else:
+            self._history_cache_by_id_list.pop(app_id, None)
 
     def update_version_by_id_and_commit(
         self, app_id: str, commit: str
     ) -> subprocess.CompletedProcess:
-        return subprocess.run(
-            self._cmd("update", "-y", f"--commit={commit}", app_id),
-            capture_output=True,
-            text=True,
-        )
+        try:
+            return subprocess.run(
+                self._cmd("update", "-y", f"--commit={commit}", app_id),
+                capture_output=True,
+                text=True,
+            )
+        finally:
+            self.invalidate_history_cache(app_id)
 
     def run_by_id(self, app_id: str):
         subprocess.Popen(self._cmd("run", app_id))
@@ -733,10 +748,12 @@ class FlatpakApi(FlatpakApiContract):
     def get_repair_user_call(self) -> list:
         return self._cmd("repair", "--user")
 
-    def get_remote_app_list(self,flatpakRepoId:str)->list[RemoteFlatpakAppEntity]:
+    def get_remote_app_list(self,flatpakRepoId:str,scope:str="--user")->list[RemoteFlatpakAppEntity]:
         result = subprocess.run(
             self._cmd(
                 "remote-ls",
+                scope,
+                "--app",
                 flatpakRepoId,
                 "--columns=application,name,version,branch",
             ),
